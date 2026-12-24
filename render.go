@@ -171,15 +171,19 @@ type theme struct {
 var themes = map[string]theme{
 	"christmas": {[]string{"      *      ", "     /o\\     ", "    /_*_\\    ", "   /o + o\\   ", "  /__o_*__\\  ", " / *  o  + \\ ", "/___________\\", "     | |     "}, "*+.", 92, false},
 	"valentine": {[]string{"  ***   ***  ", " ***** ***** ", "*************", " *********** ", "   *******   ", "     ***     ", "      *      "}, "<3", 91, true},
-	"halloween": {[]string{"       _/     ", "   .-~~~~~-.  ", "  /  ^   ^  \\ ", " (     A     )", "  \\  V-V-V  / ", "   '-.___.-'  "}, "^v^", 93, true},
-	"birthday":  {[]string{"   *  *  *   ", "   |  |  |   ", " .-~~~~~~~-. ", " |o~o~o~o~o| ", " |=========| ", " |_________| "}, "(o)", 95, true},
+	"halloween": {[]string{"       _/     ", "   .-~~~~~-.  ", "  /  ^   ^  \\ ", " (     A     )", "  \\  V-V-V  / ", "   '-.___.-'  "}, "", 93, true},
+	"birthday":  {[]string{"   *  *  *   ", "   |  |  |   ", " .-~~~~~~~-. ", " |o~o~o~o~o| ", " |=========| ", " |_________| "}, "(_)", 95, true},
 }
 
 func (c *canvas) show(p plan, t float64) {
 	mid := c.h / 2
 	y := mid
 	if style, ok := themes[p.name]; ok {
-		for i := 0; i < c.w/3; i++ {
+		count := c.w / 3
+		if p.name == "halloween" || p.name == "birthday" {
+			count = max(1, c.w/7)
+		}
+		for i := 0; i < count; i++ {
 			h := int(math.Mod(float64(i*37)+t*float64(3+i%5), float64(c.h+3)))
 			if style.up {
 				h = c.h - h
@@ -192,11 +196,21 @@ func (c *canvas) show(p plan, t float64) {
 				s = s[i%3 : i%3+1]
 				col = 97
 			case "birthday":
-				c.put(x+1, h+1, '|', col)
+				c.line(x, h-1, ".-.", col)
+				c.put(x+1, h+1, 'v', col)
+				c.put(x+1, h+2, '|', col)
 			case "valentine":
 				col = 91 + i%2*4
 			case "halloween":
-				col = 90
+				// Stagger the bats' wingbeats and alternate their flight direction.
+				phase := int(t*6) + i
+				s = []string{"\\^v^/", "-^v^-", "/^v^\\"}[phase%3]
+				x = int(math.Mod(float64(i*31)+t*float64(6+i%4), float64(c.w+5))) - 5
+				if i%2 == 0 {
+					x = c.w - 5 - x
+				}
+				h = (i*7)%c.h + int(1.6*math.Sin(2*t+float64(i)))
+				col = 94 + i%2
 			}
 			c.line(x, h, s, col)
 		}
@@ -204,7 +218,11 @@ func (c *canvas) show(p plan, t float64) {
 			start := (c.h - len(style.art) - 3) / 2
 			y = start + len(style.art) + 1
 			for i, s := range style.art {
-				c.center(start+i, s, style.ink)
+				ink := style.ink
+				if p.name == "valentine" && math.Mod(t, 1.2) < .2 {
+					ink = 95
+				}
+				c.center(start+i, s, ink)
 				for j, ch := range s {
 					if ch == '*' && p.name != "valentine" {
 						c.put((c.w-len(s))/2+j, start+i, '*', palette[(int(t*4)+j)%6])

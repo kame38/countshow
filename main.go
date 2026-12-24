@@ -100,7 +100,7 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 		}
 		for _, o := range options {
 			if o.value != "" && (strings.HasSuffix(err.Error(), " -"+o.name) || strings.Contains(err.Error(), "flag -"+o.name+":")) {
-				return p, fmt.Errorf(tr("%s expects %s. Try countshow %s", "%s には %s を指定してください。例  countshow %s"), o.flag(), o.value, o.example)
+				return p, fmt.Errorf("%s expects %s. Try countshow %s", o.flag(), o.value, o.example)
 			}
 		}
 		return p, err
@@ -117,10 +117,10 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 		return p, flag.ErrHelp
 	}
 	if len(chosen) > 1 {
-		return p, errors.New(tr("choose one event flag, e.g. --newyear", "イベントは一つだけ指定してください。例  countshow --newyear"))
+		return p, errors.New("choose one event flag, e.g. --newyear")
 	}
 	if p.length <= 0 {
-		return p, errors.New(tr("--length must be positive", "演出時間は正の値を指定してください。例  --length 12s"))
+		return p, errors.New("--length must be positive")
 	}
 	override := ""
 	n := 0
@@ -134,7 +134,7 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 		return p, errors.New("specify --demo without a value")
 	}
 	if n > 1 {
-		return p, errors.New(tr("choose only one of --demo, --in or --at", "--demo、--in、--at は一つだけ指定してください。"))
+		return p, errors.New("choose only one of --demo, --in or --at")
 	}
 	if len(chosen) == 1 {
 		p.event = chosen[0]
@@ -152,12 +152,12 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 	case override == "at":
 		t, err := time.Parse(time.RFC3339, *at)
 		if err != nil || !t.After(now) {
-			return p, errors.New(tr("--at needs a future timestamp with zone, e.g. 2030-01-01T00:00:00+09:00", "--at はタイムゾーン付きの未来の日時を指定してください。例  --at 2030-01-01T00:00:00+09:00"))
+			return p, errors.New("--at needs a future timestamp with zone, e.g. 2030-01-01T00:00:00+09:00")
 		}
 		p.target = t.In(now.Location())
 	case n > 0:
 		if *delay < 0 {
-			return p, errors.New(tr("--in cannot be negative", "--in には 0 以上の時間を指定してください。例  --in 30s"))
+			return p, errors.New("--in cannot be negative")
 		}
 		p.target = now.Add(*delay)
 	default:
@@ -278,7 +278,7 @@ func main() {
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
-		fmt.Fprintln(os.Stderr, tr("See all options with countshow --help", "オプション一覧  countshow --help"))
+		fmt.Fprintln(os.Stderr, "See all options with countshow --help")
 		os.Exit(2)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, terminate)

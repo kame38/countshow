@@ -76,3 +76,32 @@ func TestSilentCancel(t *testing.T) {
 		t.Fatal(n, err)
 	}
 }
+
+func TestEventAnimations(t *testing.T) {
+	for args, motifs := range map[string][]string{
+		"--newyear":        {"^", "|"},
+		"--christmas":      {"| |", "/o + o", "*"},
+		"--halloween":      {"V-V-V", "^v^"},
+		"--valentine":      {"*************", "<3"},
+		"--birthday 07-15": {"|o~o~o~o~o|", "(_)"},
+	} {
+		p, err := parse(strings.Fields(args), time.Now(), io.Discard)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var c canvas
+		c.reset(79, 23)
+		c.show(p, .2)
+		frame := c.ansi(false)
+		for _, motif := range motifs {
+			if !strings.Contains(frame, motif) {
+				t.Errorf("%s missing %q", args, motif)
+			}
+		}
+		c.reset(79, 23)
+		c.show(p, 1.6)
+		if frame == c.ansi(false) {
+			t.Errorf("%s does not move", args)
+		}
+	}
+}

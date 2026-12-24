@@ -10,7 +10,7 @@ import (
 func TestHelp(t *testing.T) {
 	t.Setenv("COUNTSHOW_LANG", "ja")
 	for args, want := range map[string]string{
-		"": "今すぐ試す", "help": "--newyear", "-h": "--help", "--help": "--birthday MM-DD",
+		"": "Try it now", "help": "--newyear", "-h": "--help", "--help": "--birthday MM-DD",
 		"help birthday": "countshow --birthday 07-15 --demo", "help --in": "countshow --in 30s",
 		"--license": licenseText,
 	} {
@@ -23,9 +23,9 @@ func TestHelp(t *testing.T) {
 }
 
 func TestSuggestions(t *testing.T) {
-	t.Setenv("COUNTSHOW_LANG", "en")
+	t.Setenv("LANG", "ja_JP.UTF-8")
 	for args, want := range map[string]string{
-		"--newyaer": "--newyear", "--newyea": "--newyear", "--chri": "--christmas",
+		"--newyaer": "Unknown option \"--newyaer\".\nDid you mean --newyear?", "--newyea": "--newyear", "--chri": "--christmas",
 		"help brithday": "--birthday", "halloween": "--halloween", "--hlep": "--help",
 		"--birthday": "07-15", "--birthday 13-32": "07-15", "--in 2": "30s", "--length": "20s",
 		"--valentine --dmeo": "--demo", "--zzzzzz": "Unknown option",
