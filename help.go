@@ -19,11 +19,11 @@ var options = []option{
 	{"valentine", "", "Feb 14  Floating hearts", "--valentine --in 5s"},
 	{"halloween", "", "Oct 31  Pumpkin and bats", "--halloween --in 5s"},
 	{"christmas", "", "Dec 25  Tree and snow", "--christmas --in 5s"},
-	{"birthday", "MM-DD", "Cake and balloons", "--birthday 07-15 --in 5s"},
+	{"birthday", "", "Cake and balloons (requires --at MM/DD)", "--birthday --at 07/15 10:00"},
 	{"in", "DURATION", "Delay (30s, 2m, 1h or 0 for now)", "--in 30s"},
-	{"at", "RFC3339", "Date and time including time zone", "--at 2030-01-01T00:00:00+09:00"},
+	{"at", "DATE", "Birthday MM/DD [HH:MM[:SS]] or an RFC3339 timestamp", "--at 2030-01-01T00:00:00+09:00"},
 	{"show-target", "", "Show the scheduled local date and time", "--newyear --show-target"},
-	{"s", "", "Stay silent until the event", "--newyear -s"},
+	{"s", "", "Silent wait (background popup on local macOS terminals)", "--newyear -s"},
 	{"length", "DURATION", "Animation duration (default 12s)", "--in 5s --length 20s"},
 	{"plain", "", "Print text without animation", "--in 30s --plain"},
 	{"help", "", "Show help or look up an option", "help birthday"},
@@ -48,25 +48,36 @@ func (o option) line(w io.Writer) {
 
 func usage(w io.Writer) {
 	fmt.Fprintln(w, "Try it now", "  countshow --in 5s")
-	fmt.Fprintln(w, "countshow [EVENT] [--in DURATION | --at RFC3339] [--show-target] [-s]")
+	fmt.Fprintln(w, "countshow [EVENT] [--in DURATION | --at DATE] [--show-target] [-s]")
 	for _, o := range options {
 		switch o.name {
 		case "newyear":
-			fmt.Fprintln(w, "\nEvents (next local midnight on the selected date)")
+			fmt.Fprintln(w, "\nEvents")
 		case "in":
-			fmt.Fprintln(w, "\nOverride event time (choose one)")
+			fmt.Fprintln(w, "\nSchedule (choose one)")
 		case "show-target":
 			fmt.Fprintln(w, "\nOptions")
 		}
 		o.line(w)
 	}
-	fmt.Fprintln(w, "\n  countshow --newyear -s\n  countshow --birthday 07-15 --in 5s\n  countshow help christmas")
+	fmt.Fprintln(w, "\n  countshow --newyear -s\n  countshow --birthday --at 07/15 10:00\n  countshow help christmas")
 }
 
 func topic(w io.Writer, name string) error {
 	for _, o := range options {
 		if name == o.name {
 			o.line(w)
+			if name == "birthday" {
+				fmt.Fprintln(w, "  Use --at MM/DD [HH:MM[:SS]] for the next local occurrence.")
+				fmt.Fprintln(w, "  countshow --birthday --at 07/15")
+				fmt.Fprintln(w, "  countshow "+o.example)
+				fmt.Fprintln(w, "  countshow --birthday --at 07/15 10:00:30")
+				return nil
+			}
+			if name == "s" {
+				fmt.Fprintln(w, "  On macOS, use the printed command to cancel before the event.")
+				fmt.Fprintln(w, "  Plain output, SSH and redirected streams keep the wait in the foreground.")
+			}
 			fmt.Fprintln(w, "  countshow "+o.example)
 			return nil
 		}

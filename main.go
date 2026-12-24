@@ -16,6 +16,8 @@ import (
 
 var version = "dev"
 
+const workerStart = "COUNTSHOW_POPUP_START"
+
 type event struct {
 	name, greeting string
 	month          time.Month
@@ -37,13 +39,50 @@ type plan struct {
 	length        time.Duration
 }
 
-func (e event) next(now time.Time) time.Time {
+func (e event) next(now time.Time, hour, minute, second int) time.Time {
 	for y := now.Year(); ; y++ {
-		t := time.Date(y, e.month, e.day, 0, 0, 0, 0, now.Location())
+		t := time.Date(y, e.month, e.day, hour, minute, second, 0, now.Location())
 		if t.Month() == e.month && t.Day() == e.day && t.After(now) {
 			return t
 		}
 	}
+}
+
+const birthdayUsage = "--birthday requires --at MM/DD [HH:MM[:SS]]. Try countshow --birthday --at 07/15 10:00"
+
+// Join an unquoted birthday time before flag parsing so options can follow it.
+func joinDateTime(args []string) []string {
+	for i, arg := range args {
+		if (arg != "--at" && arg != "-at") || i+2 >= len(args) {
+			continue
+		}
+		date, clock := args[i+1], args[i+2]
+		if strings.Contains(date, "/") && strings.Contains(clock, ":") && !strings.HasPrefix(clock, "-") {
+			result := append([]string(nil), args[:i+1]...)
+			result = append(result, date+" "+clock)
+			return append(result, args[i+3:]...)
+		}
+	}
+	return args
+}
+
+func birthdayTarget(value string, now time.Time) (time.Time, error) {
+	for _, layout := range []string{"01/02", "01/02 15:04", "01/02 15:04:05"} {
+		if len(value) != len(layout) {
+			continue
+		}
+		t, err := time.Parse(layout, value)
+		if err != nil {
+			break
+		}
+		e := event{month: t.Month(), day: t.Day()}
+		target := e.next(now, t.Hour(), t.Minute(), t.Second())
+		if target.Format(layout) != value {
+			return time.Time{}, errors.New("the requested birthday time does not exist in the local time zone")
+		}
+		return target, nil
+	}
+	return time.Time{}, errors.New(birthdayUsage)
 }
 
 func parse(args []string, now time.Time, out io.Writer) (plan, error) {
@@ -75,12 +114,11 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 			return nil
 		})
 	}
-	f.Func("birthday", "birthday and balloons (MM-DD)", func(v string) error {
-		t, err := time.Parse("01-02", v)
-		if err != nil {
-			return errors.New("expected MM-DD")
+	f.BoolFunc("birthday", "cake and balloons (requires --at)", func(v string) error {
+		if v != "true" {
+			return errors.New(birthdayUsage)
 		}
-		chosen = append(chosen, event{"birthday", "HAPPY BIRTHDAY", t.Month(), t.Day()})
+		chosen = append(chosen, event{name: "birthday", greeting: "HAPPY BIRTHDAY"})
 		return nil
 	})
 	f.BoolVar(&p.silent, "s", false, "stay silent until the event")
@@ -88,16 +126,19 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 	f.DurationVar(&p.length, "length", 12*time.Second, "celebration duration")
 	f.BoolVar(&p.showTarget, "show-target", false, "show the scheduled local date and time")
 	delay := f.Duration("in", 0, "override date with a delay (e.g. 2m30s, 0 for now)")
-	at := f.String("at", "", "override date with an RFC3339 timestamp")
+	at := f.String("at", "", "birthday date or RFC3339 timestamp")
 	ver := f.Bool("version", false, "print version")
 	license := f.Bool("license", false, "print MIT license")
-	if err := f.Parse(args); err != nil {
+	if err := f.Parse(joinDateTime(args)); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			usage(out)
 			return p, err
 		}
 		if name, ok := strings.CutPrefix(err.Error(), "flag provided but not defined: -"); ok {
 			return p, unknown("--" + name)
+		}
+		if len(chosen) == 1 && chosen[0].name == "birthday" && strings.HasSuffix(err.Error(), " -at") {
+			return p, errors.New(birthdayUsage)
 		}
 		for _, o := range options {
 			if o.value != "" && (strings.HasSuffix(err.Error(), " -"+o.name) || strings.Contains(err.Error(), "flag -"+o.name+":")) {
@@ -107,6 +148,9 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 		return p, err
 	}
 	if f.NArg() != 0 {
+		if len(chosen) == 1 && chosen[0].name == "birthday" {
+			return p, errors.New(birthdayUsage)
+		}
 		return p, unknown(f.Arg(0))
 	}
 	if *license {
@@ -142,6 +186,14 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 		usage(out)
 		return p, flag.ErrHelp
 	}
+	if p.name == "birthday" {
+		if override != "at" {
+			return p, errors.New(birthdayUsage)
+		}
+		target, err := birthdayTarget(*at, now)
+		p.target = target
+		return p, err
+	}
 	switch override {
 	case "at":
 		t, err := time.Parse(time.RFC3339, *at)
@@ -155,7 +207,7 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 		}
 		p.target = now.Add(*delay)
 	default:
-		p.target = p.next(now)
+		p.target = p.next(now, 0, 0, 0)
 	}
 	if p.name == "newyear" {
 		p.greeting += fmt.Sprintf(" %d", p.target.Year())
@@ -171,6 +223,19 @@ func timer(ctx context.Context, d time.Duration) bool {
 		return false
 	case <-t.C:
 		return true
+	}
+}
+
+func waitUntil(ctx context.Context, target time.Time) bool {
+	// Recheck wall time after sleep, clock changes, and resume.
+	for {
+		d := target.Sub(time.Now().Round(0))
+		if d <= 0 {
+			return ctx.Err() == nil
+		}
+		if !timer(ctx, min(time.Second, d)) {
+			return false
+		}
 	}
 }
 
@@ -195,14 +260,7 @@ func run(ctx context.Context, p plan, out *os.File) {
 	}
 	// Recheck wall time after sleep, clock changes, and resume.
 	left := func() time.Duration { return p.target.Sub(time.Now().Round(0)) }
-	if p.silent {
-		for d := left(); d > 0; d = left() {
-			if !timer(ctx, min(time.Second, d)) {
-				return
-			}
-		}
-	}
-	if ctx.Err() != nil {
+	if (p.silent && !waitUntil(ctx, p.target)) || ctx.Err() != nil {
 		return
 	}
 	if animate {
@@ -266,7 +324,16 @@ func main() {
 			args[i] = "--" + strings.TrimPrefix(s, "—")
 		}
 	}
-	p, err := parse(args, time.Now(), os.Stdout)
+	now := time.Now()
+	start, worker := os.LookupEnv(workerStart)
+	if worker {
+		t, err := time.Parse(time.RFC3339Nano, start)
+		if err != nil {
+			os.Exit(2)
+		}
+		now = t.In(time.Local)
+	}
+	p, err := parse(args, now, os.Stdout)
 	if errors.Is(err, flag.ErrHelp) {
 		return
 	}
@@ -276,10 +343,23 @@ func main() {
 		os.Exit(2)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, terminate)
-	run(ctx, p, os.Stdout)
+	switch {
+	case worker && p.silent:
+		if waitUntil(ctx, p.target) {
+			err = showPopup(ctx, p)
+		}
+	case p.silent && !p.plain && popupMode():
+		err = schedulePopup(args, now, p)
+	default:
+		run(ctx, p, os.Stdout)
+	}
 	interrupted := ctx.Err() != nil
 	stop()
 	if interrupted {
 		os.Exit(130)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 }

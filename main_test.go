@@ -14,7 +14,7 @@ func TestDates(t *testing.T) {
 	now := time.Date(2026, 12, 31, 23, 59, 59, 0, zone)
 	for args, want := range map[string]string{
 		"--newyear": "2027-01-01", "--christmas": "2027-12-25", "--halloween": "2027-10-31",
-		"--valentine": "2027-02-14", "--birthday 02-29": "2028-02-29", "--birthday 12-31": "2027-12-31",
+		"--valentine": "2027-02-14", "--birthday --at 02/29": "2028-02-29", "--birthday --at 12/31": "2027-12-31",
 		"--at 2026-12-31T15:00:00Z": "2027-01-01",
 	} {
 		p, err := parse(strings.Fields(args), now, io.Discard)
@@ -29,7 +29,7 @@ func TestDates(t *testing.T) {
 }
 
 func TestErrors(t *testing.T) {
-	for _, args := range []string{"--newyear --christmas", "--birthday 02-30", "--in -1s", "--at=", "--at 2000-01-01T00:00:00Z", "--at 2030-01-01T00:00:00Z --in 5s", "--length 0 --in 5s", "--bad", "--demo"} {
+	for _, args := range []string{"--newyear --christmas", "--birthday --at 02/30", "--in -1s", "--at=", "--at 2000-01-01T00:00:00Z", "--at 2030-01-01T00:00:00Z --in 5s", "--length 0 --in 5s", "--bad", "--demo"} {
 		if _, err := parse(strings.Fields(args), time.Now(), io.Discard); err == nil {
 			t.Error(args)
 		}
@@ -37,7 +37,7 @@ func TestErrors(t *testing.T) {
 }
 
 func TestFrames(t *testing.T) {
-	for _, args := range []string{"--newyear", "--valentine", "--halloween", "--birthday 06-01", "--christmas", "--in 5s"} {
+	for _, args := range []string{"--newyear", "--valentine", "--halloween", "--birthday --at 06/01", "--christmas", "--in 5s"} {
 		p, err := parse(strings.Fields(args), time.Now(), io.Discard)
 		if err != nil {
 			t.Fatal(err)
@@ -79,11 +79,11 @@ func TestSilentCancel(t *testing.T) {
 
 func TestEventAnimations(t *testing.T) {
 	for args, motifs := range map[string][]string{
-		"--newyear":        {"^", "|"},
-		"--christmas":      {"| |", "/o + o", "*"},
-		"--halloween":      {"V-V-V", "^v^"},
-		"--valentine":      {"*************", "<3"},
-		"--birthday 07-15": {"|o~o~o~o~o|", "(_)"},
+		"--newyear":             {"^", "|"},
+		"--christmas":           {"| |", "/o + o", "*"},
+		"--halloween":           {"V-V-V", "^v^"},
+		"--valentine":           {"*************", "<3"},
+		"--birthday --at 07/15": {"|o~o~o~o~o|", "(_)"},
 	} {
 		p, err := parse(strings.Fields(args), time.Now(), io.Discard)
 		if err != nil {
@@ -108,7 +108,7 @@ func TestEventAnimations(t *testing.T) {
 
 func TestLiveClock(t *testing.T) {
 	now := time.Date(2026, 12, 31, 23, 59, 59, 0, time.FixedZone("JST", 9*3600))
-	for _, args := range []string{"--newyear", "--christmas", "--birthday 07-15", "--valentine", "--halloween"} {
+	for _, args := range []string{"--newyear", "--christmas", "--birthday --at 07/15", "--valentine", "--halloween"} {
 		p, err := parse(strings.Fields(args), now, io.Discard)
 		if err != nil {
 			t.Fatal(err)
@@ -138,9 +138,9 @@ func TestCountdown(t *testing.T) {
 		left time.Duration
 		want string
 	}{
-		{100 * 24 * time.Hour, "100:00:00:00 until NEWYEAR"},
-		{p.target.Sub(now), "06:22:57:57 until NEWYEAR"},
-		{24 * time.Hour, "01:00:00:00 until NEWYEAR"},
+		{100 * 24 * time.Hour, "100 Days and\n00:00:00 until NEWYEAR"},
+		{p.target.Sub(now), "6 Days and\n22:57:57 until NEWYEAR"},
+		{24 * time.Hour, "1 Day and\n00:00:00 until NEWYEAR"},
 		{24*time.Hour - time.Second, "23:59:59 until NEWYEAR"},
 		{11 * time.Second, "00:00:11 until NEWYEAR"},
 		{10 * time.Second, "00:00:10 until NEWYEAR"},
@@ -167,7 +167,7 @@ func TestCountdown(t *testing.T) {
 
 func TestShowTarget(t *testing.T) {
 	now := time.Date(2026, 12, 31, 23, 59, 55, 0, time.FixedZone("JST", 9*3600))
-	p, err := parse([]string{"--birthday", "07-15", "--at", "2026-12-31T15:00:00Z", "--show-target"}, now, io.Discard)
+	p, err := parse([]string{"--birthday", "--at", "01/01", "--show-target"}, now, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,11 +196,11 @@ func TestLargeClock(t *testing.T) {
 	}
 	d := (309*24+21)*time.Hour + 56*time.Minute + 15*time.Second
 	var c canvas
-	for width, dots := range map[int]int{79: 12, 160: 24} {
+	for width, dots := range map[int]int{79: 8, 160: 16} {
 		c.reset(width, 24)
 		c.frame(p, d, 0, now)
 		frame := c.ansi(false)
-		for _, want := range []string{"until HALLOWEEN", "^v^", "TARGET", "LOCAL", "#####"} {
+		for _, want := range []string{"309 Days and", "until HALLOWEEN", "^v^", "TARGET", "LOCAL", "#####"} {
 			if !strings.Contains(frame, want) {
 				t.Errorf("missing %q at width %d", want, width)
 			}
@@ -211,7 +211,61 @@ func TestLargeClock(t *testing.T) {
 	}
 	c.reset(40, 16)
 	c.frame(p, d, 0, now)
-	if !strings.Contains(c.ansi(false), "309:21:56:15 until HALLOWEEN") {
+	if !strings.Contains(c.ansi(false), "309 Days and") || !strings.Contains(c.ansi(false), "21:56:15 until HALLOWEEN") {
 		t.Error("missing compact countdown")
+	}
+}
+
+func TestBirthdaySchedule(t *testing.T) {
+	zone := time.FixedZone("JST", 9*3600)
+	now := time.Date(2026, 7, 15, 10, 0, 0, 0, zone)
+	for args, want := range map[string]string{
+		"--birthday --at 07/15":                     "2027-07-15 00:00:00",
+		"--birthday --at 07/15 10:00":               "2027-07-15 10:00:00",
+		"--birthday --at 07/15 10:00:30":            "2026-07-15 10:00:30",
+		"--birthday --at 07/15 10:01 --show-target": "2026-07-15 10:01:00",
+		"--at 02/29 12:45 --birthday -s":            "2028-02-29 12:45:00",
+	} {
+		p, err := parse(strings.Fields(args), now, io.Discard)
+		if err != nil || p.target.Location() != zone || p.target.Format(time.DateTime) != want || p.greeting != "HAPPY BIRTHDAY" {
+			t.Errorf("%s: got %v, %v, want %s", args, p.target, err, want)
+		}
+	}
+	for _, args := range []string{
+		"--birthday", "--birthday 07-15", "--birthday --in 0", "--birthday --at 07-15",
+		"--birthday --at 02/30", "--birthday --at 7/5", "--birthday --at 07/15 24:00",
+		"--birthday --at 07/15 10:60", "--birthday --at 07/15 10:00:60",
+		"--birthday --at 07/15 10:00 extra", "--birthday --at 07/15 --in 1s",
+		"--newyear --at 07/15 10:00",
+	} {
+		if _, err := parse(strings.Fields(args), now, io.Discard); err == nil {
+			t.Errorf("accepted invalid input %q", args)
+		}
+	}
+}
+
+func TestDayHeader(t *testing.T) {
+	p := plan{event: events[0]}
+	for _, width := range []int{35, 79, 159} {
+		for d, want := range map[time.Duration]string{24 * time.Hour: "1 Day and", 48 * time.Hour: "2 Days and", 24*time.Hour - time.Second: ""} {
+			var c canvas
+			c.reset(width, 22)
+			c.count(p, d)
+			frame := c.ansi(false)
+			if want == "" {
+				if strings.Contains(frame, "Day") {
+					t.Errorf("unexpected day header: %q", frame)
+				}
+				continue
+			}
+			first := strings.Index(frame, want)
+			clock := strings.Index(frame, "#")
+			if width < 47 {
+				clock = strings.Index(frame, "00:00:00")
+			}
+			if first < 0 || clock < first || !strings.Contains(frame[first:clock], "\n") {
+				t.Errorf("missing separate header at width %d: %q", width, frame)
+			}
+		}
 	}
 }

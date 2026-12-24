@@ -99,15 +99,26 @@ func secondsLeft(d time.Duration) int {
 }
 
 func remainingTime(sec int) string {
-	clock := fmt.Sprintf("%02d:%02d:%02d", sec/3600%24, sec/60%60, sec%60)
-	if sec >= 86400 {
-		return fmt.Sprintf("%02d:%s", sec/86400, clock)
+	return fmt.Sprintf("%02d:%02d:%02d", sec/3600%24, sec/60%60, sec%60)
+}
+
+func dayLabel(sec int) string {
+	switch days := sec / 86400; days {
+	case 0:
+		return ""
+	case 1:
+		return "1 Day and"
+	default:
+		return fmt.Sprintf("%d Days and", days)
 	}
-	return clock
 }
 
 func (p plan) countdown(sec int) string {
-	return remainingTime(sec) + " until " + strings.ToUpper(p.name)
+	line := remainingTime(sec) + " until " + strings.ToUpper(p.name)
+	if days := dayLabel(sec); days != "" {
+		return days + "\n" + line
+	}
+	return line
 }
 
 func (p plan) targetLine() string {
@@ -131,16 +142,24 @@ var clockDigits = [10][7]string{
 	{" #### ", "##  ##", "##  ##", " #####", "    ##", "    ##", " #### "},
 }
 
-func (c *canvas) largeClock(clock, name string) bool {
+func (c *canvas) largeClock(sec int, name string) bool {
+	clock, days := remainingTime(sec), dayLabel(sec)
+	header := 0
+	if days != "" {
+		header = 2
+	}
 	width := 7*len(clock) - 4*strings.Count(clock, ":") - 1
-	if c.w < width || c.h < 10 {
+	if c.w < width || c.h < 10+header {
 		return false
 	}
 	scale := 1
-	if c.w >= 2*width && c.h >= 19 {
+	if c.w >= 2*width && c.h >= 17+header {
 		scale = 2
 	}
-	top := (c.h - (7*scale + 3)) / 2
+	top := (c.h-(7*scale+3+header))/2 + header
+	if days != "" {
+		c.center(top-2, days, 97)
+	}
 	x := (c.w - width*scale) / 2
 	for _, r := range clock {
 		if r == ':' {
@@ -188,14 +207,26 @@ func (c *canvas) count(p plan, d time.Duration) {
 		view.finalSeconds(p.countdown(sec), sec, d)
 		return
 	}
-	if view.largeClock(remainingTime(sec), p.name) {
+	if view.largeClock(sec, p.name) {
 		return
 	}
-	label := p.countdown(sec)
+	clock := remainingTime(sec)
+	label := clock + " until " + strings.ToUpper(p.name)
 	if len(label) > view.w {
-		label = remainingTime(sec)
+		label = clock
 	}
-	view.center(view.h/2, label, 96)
+	mid := view.h / 2
+	if days := dayLabel(sec); days != "" {
+		if view.h < 2 {
+			label = fmt.Sprintf("%dd %s", sec/86400, clock)
+		} else {
+			if len(days) > view.w {
+				days = fmt.Sprintf("%dd", sec/86400)
+			}
+			view.center(mid-1, days, 97)
+		}
+	}
+	view.center(mid, label, 96)
 }
 
 func (c *canvas) finalSeconds(label string, sec int, d time.Duration) {

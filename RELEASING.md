@@ -9,7 +9,9 @@ Check the copyright notice and set a working Debian maintainer address in
 1. Push the tested changes to `main` on [kame38/countshow](https://github.com/kame38/countshow).
 2. Check the GitHub Actions results on all three operating systems. Run
    `countshow --in 5s` and `countshow --christmas -s --in 3s` in a terminal
-   on each platform. Verify the local clock and screen restoration.
+   on each platform. Verify the local clock and screen restoration. On macOS,
+   check that the second command returns immediately and opens a separate
+   animation panel after three seconds without taking keyboard focus.
 3. Push a tag matching vMAJOR.MINOR.PATCH. The workflow reruns the tests and
    publishes a release when they pass.
 

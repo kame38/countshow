@@ -14,7 +14,7 @@ def check(*args, silent=False, interrupt=False):
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH",24,80,0,0))
     start = time.monotonic()
-    with subprocess.Popen([sys.argv[1], *args], stdout=slave,
+    with subprocess.Popen([sys.argv[1], *args], stdin=subprocess.DEVNULL, stdout=slave,
                           env=dict(os.environ, TERM='xterm-256color')) as proc:
         buf = bytearray()
         if silent:
@@ -43,7 +43,7 @@ code, data = check('--christmas', '--in', '200ms', '--length', '200ms', '--show-
 assert code == 0 and b'00:00:01 until CHRISTMAS' in data and b'TARGET  ' in data and b'MERRY CHRISTMAS' in data
 code, data = check('--newyear', '--in', '25h', interrupt=True)
 assert code == 130 and b'HAPPY NEW YEAR' not in data
-assert b'until NEWYEAR' in data and b'####' in data and b'TARGET' not in data
+assert b'1 Day and' in data and b'until NEWYEAR' in data and b'####' in data and b'TARGET' not in data
 for flags in ([], ['--show-target'], ['--show-target', '-s']):
     output = subprocess.check_output([sys.argv[1], '--christmas', '--in', '100ms', *flags])
     lines = output.splitlines()

@@ -2,7 +2,7 @@
 
 Count down to a special day with fireworks, snow, bats, hearts or balloons in your terminal.
 
-[![Run countshow and preview all five celebrations](demo.gif)](https://github.com/kame38/countshow/raw/refs/heads/main/demo.mp4)
+[![New Year fireworks and a birthday countdown with simulated times](demo.gif)](https://github.com/kame38/countshow/raw/refs/heads/main/demo.mp4)
 
 ## Install
 
@@ -19,12 +19,20 @@ Add Go's bin directory to your PATH, or run `go run . --in 5s` from the project 
 ## Try it
 
 ~~~sh
-countshow --halloween --in 3s   # Preview the pumpkin and bats
-countshow --newyear             # Count down to January 1
-countshow --christmas -s        # Wait silently until Christmas
-countshow --valentine --in 0    # Show hearts now
-countshow --birthday 07-15      # Celebrate on July 15
+countshow --newyear
+countshow --birthday --at 07/15 10:00
+countshow --halloween --in 3s
+countshow --christmas -s
+countshow --valentine --in 0
 countshow --help
 ~~~
+
+Birthdays require `--at MM/DD` with an optional local time (`HH:MM` or `HH:MM:SS`).
+The default is midnight.
+
+In a local macOS terminal, `-s` returns the prompt and opens a small animation
+window at the scheduled time. Use the printed cancellation command to stop it
+before then. The schedule lasts until logout. Elsewhere, `-s` waits silently
+in the foreground.
 
 [MIT License](LICENSE) · [Third-party notices](THIRD_PARTY_LICENSE)

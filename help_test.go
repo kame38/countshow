@@ -10,8 +10,8 @@ import (
 func TestHelp(t *testing.T) {
 	t.Setenv("COUNTSHOW_LANG", "ja")
 	for args, want := range map[string]string{
-		"": "Try it now", "help": "--newyear", "-h": "--help", "--help": "--birthday MM-DD",
-		"help birthday": "countshow --birthday 07-15 --in 5s", "help --in": "countshow --in 30s",
+		"": "Try it now", "help": "--newyear", "-h": "--help", "--help": "--birthday",
+		"help birthday": "countshow --birthday --at 07/15 10:00", "help --in": "countshow --in 30s",
 		"help show-target": "countshow --newyear --show-target",
 		"--license":        licenseText,
 	} {
@@ -28,7 +28,7 @@ func TestSuggestions(t *testing.T) {
 	for args, want := range map[string]string{
 		"--newyaer": "Unknown option \"--newyaer\".\nDid you mean --newyear?", "--newyea": "--newyear", "--chri": "--christmas",
 		"help brithday": "--birthday", "halloween": "--halloween", "--hlep": "--help",
-		"--birthday": "07-15", "--birthday 13-32": "07-15", "--in 2": "30s", "--length": "20s",
+		"--birthday": "07/15", "--birthday 13-32": "07/15", "--in 2": "30s", "--length": "20s",
 		"--valentine --show-targte": "--show-target", "--zzzzzz": "Unknown option",
 	} {
 		var out strings.Builder
