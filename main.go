@@ -47,11 +47,22 @@ func (e event) next(now time.Time) time.Time {
 
 func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 	var p plan
-	f := flag.NewFlagSet("countdown-fx", flag.ContinueOnError)
-	f.SetOutput(out)
-	f.Usage = func() {
-		fmt.Fprintln(out, "countdown-fx [event] [--demo | --in 30s | --at RFC3339] [-s]\nAnnual events start at the next local midnight on their date.")
-		f.PrintDefaults()
+	f := flag.NewFlagSet("countshow", flag.ContinueOnError)
+	// Keep flag's default diagnostics off stdout. The caller reports each error once.
+	f.SetOutput(io.Discard)
+	f.Usage = func() {}
+	if len(args) > 0 && args[0] == "help" {
+		switch len(args) {
+		case 1:
+			usage(out)
+		case 2:
+			if err := topic(out, strings.TrimLeft(args[1], "-")); err != nil {
+				return p, err
+			}
+		default:
+			return p, errors.New("countshow help [OPTION]")
+		}
+		return p, flag.ErrHelp
 	}
 	var chosen []event
 	for _, e := range events {
@@ -78,18 +89,38 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 	delay := f.Duration("in", 0, "override date with a delay (e.g. 2m30s, 0 for now)")
 	at := f.String("at", "", "override date with an RFC3339 timestamp")
 	ver := f.Bool("version", false, "print version")
+	license := f.Bool("license", false, "print MIT license")
 	if err := f.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			usage(out)
+			return p, err
+		}
+		if name, ok := strings.CutPrefix(err.Error(), "flag provided but not defined: -"); ok {
+			return p, unknown("--" + name)
+		}
+		for _, o := range options {
+			if o.value != "" && (strings.HasSuffix(err.Error(), " -"+o.name) || strings.Contains(err.Error(), "flag -"+o.name+":")) {
+				return p, fmt.Errorf(tr("%s expects %s. Try countshow %s", "%s には %s を指定してください。例  countshow %s"), o.flag(), o.value, o.example)
+			}
+		}
 		return p, err
+	}
+	if f.NArg() != 0 {
+		return p, unknown(f.Arg(0))
+	}
+	if *license {
+		fmt.Fprint(out, licenseText)
+		return p, flag.ErrHelp
 	}
 	if *ver {
 		fmt.Fprintln(out, version)
 		return p, flag.ErrHelp
 	}
-	if f.NArg() != 0 || len(chosen) > 1 {
-		return p, errors.New("choose one event flag, e.g. --newyear")
+	if len(chosen) > 1 {
+		return p, errors.New(tr("choose one event flag, e.g. --newyear", "イベントは一つだけ指定してください。例  countshow --newyear"))
 	}
 	if p.length <= 0 {
-		return p, errors.New("--length must be positive")
+		return p, errors.New(tr("--length must be positive", "演出時間は正の値を指定してください。例  --length 12s"))
 	}
 	override := ""
 	n := 0
@@ -103,7 +134,7 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 		return p, errors.New("specify --demo without a value")
 	}
 	if n > 1 {
-		return p, errors.New("choose only one of --demo, --in or --at")
+		return p, errors.New(tr("choose only one of --demo, --in or --at", "--demo、--in、--at は一つだけ指定してください。"))
 	}
 	if len(chosen) == 1 {
 		p.event = chosen[0]
@@ -112,7 +143,7 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 	} else if n > 0 {
 		p.event = event{name: "party", greeting: "CELEBRATE!"}
 	} else {
-		f.Usage()
+		usage(out)
 		return p, flag.ErrHelp
 	}
 	switch {
@@ -121,12 +152,12 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 	case override == "at":
 		t, err := time.Parse(time.RFC3339, *at)
 		if err != nil || !t.After(now) {
-			return p, errors.New("--at needs a future timestamp with zone, e.g. 2030-01-01T00:00:00+09:00")
+			return p, errors.New(tr("--at needs a future timestamp with zone, e.g. 2030-01-01T00:00:00+09:00", "--at はタイムゾーン付きの未来の日時を指定してください。例  --at 2030-01-01T00:00:00+09:00"))
 		}
 		p.target = t.In(now.Location())
 	case n > 0:
 		if *delay < 0 {
-			return p, errors.New("--in cannot be negative")
+			return p, errors.New(tr("--in cannot be negative", "--in には 0 以上の時間を指定してください。例  --in 30s"))
 		}
 		p.target = now.Add(*delay)
 	default:
@@ -247,6 +278,7 @@ func main() {
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
+		fmt.Fprintln(os.Stderr, tr("See all options with countshow --help", "オプション一覧  countshow --help"))
 		os.Exit(2)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, terminate)

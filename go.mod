@@ -1,4 +1,4 @@
-module countdown-fx
+module countshow
 
 go 1.23.0
 

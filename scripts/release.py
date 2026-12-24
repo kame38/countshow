@@ -21,7 +21,7 @@ out = Path("dist", tag)
 out.mkdir(parents=True, exist_ok=True)
 if any(out.iterdir()):
     sys.exit(f"{out} must be empty")
-name = "countdown-fx"
+name = "countshow"
 docs = ["LICENSE", "THIRD_PARTY_LICENSE", "README.md"]
 
 def digest(path):
@@ -41,7 +41,7 @@ Version: {version}
 Architecture: {arch}
 Section: games
 Priority: optional
-Maintainer: countdown-fx contributors <countdown-fx@users.noreply.github.com>
+Maintainer: countshow contributors <countshow@users.noreply.github.com>
 Description: Terminal countdown with seasonal animations and fireworks
 """)
     subprocess.run(["dpkg-deb", "--root-owner-group", "--build", str(root),
@@ -76,7 +76,7 @@ def archive(system, arch):
 
 def formula():
     site = "https://github.com/" + repo
-    lines = [f'''class CountdownFx < Formula
+    lines = [f'''class Countshow < Formula
   desc "Terminal countdown with seasonal animations and fireworks"
   homepage "{site}"
   version "{version}"
@@ -92,11 +92,11 @@ def formula():
         lines.append("  end")
     lines.append('''
   def install
-    bin.install "countdown-fx"
+    bin.install "countshow"
   end
 
   test do
-    assert_match "CELEBRATE!", shell_output("#{bin}/countdown-fx --in 0 --plain")
+    assert_match "CELEBRATE!", shell_output("#{bin}/countshow --in 0 --plain")
   end
 end
 ''')

@@ -1,4 +1,4 @@
-# countdown-fx
+# countshow
 
 Celebrate in the terminal with a countdown, fireworks, snow, balloons, bats or hearts.
 Windows / macOS / Linux · x86-64 / ARM64
@@ -17,15 +17,15 @@ go install .
 インストール先は `GOBIN`、未設定なら通常は `$(go env GOPATH)/bin` です。PATH に追加してください。
 
 ```sh
-countdown-fx --newyear             # 次の元日 0:00 に花火
-countdown-fx --newyear -s          # その時刻まで何も表示しない
-countdown-fx --christmas --demo    # 5秒後にツリーと雪
-countdown-fx --birthday 07-15      # 7月15日にケーキと風船
-countdown-fx --halloween           # 10月31日にカボチャとコウモリ
-countdown-fx --valentine           # 2月14日にハート
-countdown-fx --in 30s              # 30秒後に花火
-countdown-fx --in 0 --length 20s   # 今すぐ20秒間の花火
-countdown-fx --at 2030-01-01T00:00:00+09:00
+countshow --newyear             # 次の元日 0:00 に花火
+countshow --newyear -s          # その時刻まで何も表示しない
+countshow --christmas --demo    # 5秒後にツリーと雪
+countshow --birthday 07-15      # 7月15日にケーキと風船
+countshow --halloween           # 10月31日にカボチャとコウモリ
+countshow --valentine           # 2月14日にハート
+countshow --in 30s              # 30秒後に花火
+countshow --in 0 --length 20s   # 今すぐ20秒間の花火
+countshow --at 2030-01-01T00:00:00+09:00
 ```
 
 年中行事は端末のローカル時刻で、次に来る指定日の午前0時が対象です。2月29日は次のうるう年まで待ちます。
@@ -38,16 +38,33 @@ countdown-fx --at 2030-01-01T00:00:00+09:00
 - Windows Terminal などの ANSI 対応端末を推奨します。80桁×24行以上で見やすくなります。
 - `NO_COLOR=1` で色をオフにできます。`--plain`、非対話出力、非対応端末では予定時刻とお祝いの文だけを出力します。`-s` ならお祝いの文だけです。
 
+## 使い方を調べる
+
+```sh
+countshow                 # 引数なしでも一覧を表示
+countshow help            # -h、--help でも同じ
+countshow help birthday   # 誕生日の指定方法と実行例
+countshow help -s         # 無表示で待つ方法
+countshow --license       # MIT ライセンス本文
+```
+
+`countshow --newyaer` と入力すると、候補として `--newyear` を表示します。
+`--birthday` の日付が抜けている場合は `countshow --birthday 07-15 --demo` のような実行例を表示します。
+候補を自動実行することはありません。入力エラーは標準エラー出力に表示し、終了コード 2 を返します。
+
+ヘルプの表示言語は COUNTSHOW_LANG、LC_ALL、LC_MESSAGES、LANG の順に判定します。
+日本語（ja）以外は英語です。日本語を明示する場合は bash / zsh で `export COUNTSHOW_LANG=ja`、PowerShell で `$env:COUNTSHOW_LANG = "ja"` を実行してください。
+
 ## 配布版からインストール
 
 GitHub Releases に公開されたら、OS と CPU に合うファイルを選んでください。Intel / AMD は amd64、Apple Silicon は arm64 です。Go の導入は不要です。
 
-- **Windows** では `countdown-fx_windows_amd64.zip` または arm64 版を展開し、PowerShell から `.\countdown-fx.exe --demo` を実行します。常用する場合は展開先を PATH に追加します。
-- **macOS / Linux** では darwin / linux の tar.gz を展開し、`./countdown-fx --demo` を実行します。バイナリは未署名です。macOS のダウンロード制限を受ける場合はソースからビルドできます。
-- **Debian / Ubuntu** ではダウンロードした deb を指定します。例は v0.1.0 向けです。
+- **Windows** では `countshow_windows_amd64.zip` または arm64 版を展開し、PowerShell から `.\countshow.exe --demo` を実行します。常用する場合は展開先を PATH に追加します。
+- **macOS / Linux** では darwin / linux の tar.gz を展開し、`./countshow --demo` を実行します。バイナリは未署名です。macOS のダウンロード制限を受ける場合はソースからビルドできます。
+- **Debian / Ubuntu** ではダウンロードした deb を指定します。例は v0.2.0 向けです。
 
 ```sh
-sudo apt install ./countdown-fx_0.1.0_$(dpkg --print-architecture).deb
+sudo apt install ./countshow_0.2.0_$(dpkg --print-architecture).deb
 ```
 
 Homebrew tap と署名付き APT リポジトリは別途公開が必要です。[配布手順](RELEASING.md) を参照してください。
@@ -58,12 +75,12 @@ Homebrew の [countdown](https://formulae.brew.sh/formula/countdown) はすで�
 
 ```sh
 # bash / zsh
-alias countdown=countdown-fx
+alias countdown=countshow
 countdown --newyear -s
 ```
 
 ```powershell
-Set-Alias countdown countdown-fx
+Set-Alias countdown countshow
 countdown --newyear -s
 ```
 
@@ -73,8 +90,8 @@ countdown --newyear -s
 
 [antonmedv/countdown](https://github.com/antonmedv/countdown) は時間や時刻を指定できるタイマーです。
 [hoangleitvn/newyear-fireworks](https://github.com/hoangleitvn/newyear-fireworks) は新年や旧正月を祝う花火を表示します。
-countdown-fx は年中行事の次回日時を計算し、無表示での待機とイベントごとの演出を組み合わせています。
+countshow は年中行事の次回日時を計算し、無表示での待機とイベントごとの演出を組み合わせています。
 
 ## License
 
-MIT. Go、golang.org/x/sys、golang.org/x/term のライセンスは THIRD_PARTY_LICENSE に記載しています。
+[MIT License](LICENSE) を採用しています。再配布の際は著作権表示とライセンス本文を同梱してください。Go、golang.org/x/sys、golang.org/x/term のライセンスは THIRD_PARTY_LICENSE に記載しています。
