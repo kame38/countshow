@@ -14,7 +14,7 @@ func TestDates(t *testing.T) {
 	now := time.Date(2026, 12, 31, 23, 59, 59, 0, zone)
 	for args, want := range map[string]string{
 		"--newyear": "2027-01-01", "--christmas": "2027-12-25", "--halloween": "2027-10-31",
-		"--valentine": "2027-02-14", "--birthday --at 02/29": "2028-02-29", "--birthday --at 12/31": "2027-12-31",
+		"--valentine": "2027-02-14", "--birthday --at 02/29": "2028-02-29", "--birthday --at 12/31": "2026-12-31",
 		"--at 2026-12-31T15:00:00Z": "2027-01-01",
 	} {
 		p, err := parse(strings.Fields(args), now, io.Discard)
@@ -22,14 +22,14 @@ func TestDates(t *testing.T) {
 			t.Errorf("%s: %v %v", args, p.target, err)
 		}
 	}
-	p, err := parse([]string{"--newyear", "-s", "--in", "5s"}, now, io.Discard)
-	if err != nil || !p.silent || p.target.Sub(now) != 5*time.Second || p.greeting != "HAPPY NEW YEAR 2027" {
+	p, err := parse([]string{"--newyear", "-s"}, now, io.Discard)
+	if err != nil || !p.silent || p.target.Sub(now) != time.Second || p.greeting != "HAPPY NEW YEAR 2027" {
 		t.Fatal(p, err)
 	}
 }
 
 func TestErrors(t *testing.T) {
-	for _, args := range []string{"--newyear --christmas", "--birthday --at 02/30", "--in -1s", "--at=", "--at 2000-01-01T00:00:00Z", "--at 2030-01-01T00:00:00Z --in 5s", "--length 0 --in 5s", "--bad", "--demo"} {
+	for _, args := range []string{"--newyear --christmas", "--birthday --at 02/30", "--in 5s", "--at=", "--at 2000-01-01T00:00:00Z", "--newyear --in 0", "help in", "--length 0 --newyear", "--bad", "--demo"} {
 		if _, err := parse(strings.Fields(args), time.Now(), io.Discard); err == nil {
 			t.Error(args)
 		}
@@ -37,8 +37,8 @@ func TestErrors(t *testing.T) {
 }
 
 func TestFrames(t *testing.T) {
-	for _, args := range []string{"--newyear", "--valentine", "--halloween", "--birthday --at 06/01", "--christmas", "--in 5s"} {
-		p, err := parse(strings.Fields(args), time.Now(), io.Discard)
+	for _, args := range []string{"--newyear", "--valentine", "--halloween", "--birthday --at 06/01", "--christmas", "--at 2026-01-01T00:00:00Z"} {
+		p, err := parse(strings.Fields(args), time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), io.Discard)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -220,8 +220,8 @@ func TestBirthdaySchedule(t *testing.T) {
 	zone := time.FixedZone("JST", 9*3600)
 	now := time.Date(2026, 7, 15, 10, 0, 0, 0, zone)
 	for args, want := range map[string]string{
-		"--birthday --at 07/15":                     "2027-07-15 00:00:00",
-		"--birthday --at 07/15 10:00":               "2027-07-15 10:00:00",
+		"--birthday --at 07/15":                     "2026-07-15 00:00:00",
+		"--birthday --at 07/15 10:00":               "2026-07-15 10:00:00",
 		"--birthday --at 07/15 10:00:30":            "2026-07-15 10:00:30",
 		"--birthday --at 07/15 10:01 --show-target": "2026-07-15 10:01:00",
 		"--at 02/29 12:45 --birthday -s":            "2028-02-29 12:45:00",
@@ -265,6 +265,78 @@ func TestDayHeader(t *testing.T) {
 			}
 			if first < 0 || clock < first || !strings.Contains(frame[first:clock], "\n") {
 				t.Errorf("missing separate header at width %d: %q", width, frame)
+			}
+		}
+	}
+}
+
+func TestCelebrateToday(t *testing.T) {
+	zone := time.FixedZone("JST", 9*3600)
+	for _, tc := range []struct {
+		args string
+		date string
+		want string
+	}{
+		{"--newyear", "2027-01-01", "HAPPY NEW YEAR 2027"},
+		{"--valentine", "2027-02-14", "HAPPY VALENTINE'S DAY"},
+		{"--halloween", "2027-10-31", "HAPPY HALLOWEEN"},
+		{"--christmas", "2027-12-25", "MERRY CHRISTMAS"},
+		{"--birthday --at 02/29 10:00:30", "2028-02-29", "HAPPY BIRTHDAY"},
+		{"--birthday --at 07/15 10:00 -s", "2027-07-15", "HAPPY BIRTHDAY"},
+	} {
+		now, err := time.ParseInLocation(time.DateTime, tc.date+" 23:59:59", zone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		args := strings.Fields(tc.args)
+		p, err := parse(args, now, io.Discard)
+		if err != nil || p.target.After(now) || p.target.Format(time.DateOnly) != tc.date || p.greeting != tc.want {
+			t.Errorf("%s on event day: %v, %q, %v", tc.args, p.target, p.greeting, err)
+		}
+		tomorrow := now.Add(time.Second)
+		p, err = parse(args, tomorrow, io.Discard)
+		if err != nil || !p.target.After(tomorrow) || p.target.Month() != now.Month() || p.target.Day() != now.Day() {
+			t.Errorf("%s after midnight: %v, %v", tc.args, p.target, err)
+		}
+	}
+}
+
+func TestTimestampUsesLocalDay(t *testing.T) {
+	now := time.Date(2026, 12, 25, 10, 0, 0, 0, time.FixedZone("JST", 9*3600))
+	for _, stamp := range []string{"2026-12-24T15:00:00Z", "2026-12-25T10:00:00+09:00"} {
+		p, err := parse([]string{"--at", stamp}, now, io.Discard)
+		if err != nil || p.target.After(now) || p.target.Day() != 25 {
+			t.Errorf("expected immediate celebration for %s: %v, %v", stamp, p.target, err)
+		}
+	}
+	if _, err := parse([]string{"--at", "2026-12-24T14:59:59Z"}, now, io.Discard); err == nil {
+		t.Error("accepted a timestamp from yesterday")
+	}
+}
+
+func TestFinalSeconds(t *testing.T) {
+	now := time.Date(2026, 12, 31, 23, 59, 49, 0, time.UTC)
+	for _, args := range []string{"--newyear", "--birthday --at 01/01", "--at 2027-01-01T00:00:00Z"} {
+		p, err := parse(strings.Fields(args), now, io.Discard)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, size := range [][2]int{{79, 24}, {20, 11}} {
+			var c canvas
+			for sec := 11; sec > 0; sec-- {
+				left := time.Duration(sec) * time.Second
+				c.reset(size[0], size[1])
+				c.frame(p, left, 0, p.target.Add(-left))
+				frame := c.ansi(false)
+				if sec == 11 {
+					if strings.Contains(frame, "=") {
+						t.Errorf("early progress bar for %s", args)
+					}
+					continue
+				}
+				if !strings.Contains(frame, remainingTime(sec)) || !strings.Contains(frame, "###") || !strings.Contains(frame, "=") {
+					t.Errorf("missing large countdown for %s at %ds on %v", args, sec, size)
+				}
 			}
 		}
 	}

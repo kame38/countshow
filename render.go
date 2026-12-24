@@ -89,6 +89,8 @@ func (c *canvas) frame(p plan, remaining time.Duration, elapsed float64, now tim
 	}
 }
 
+const finalCountdown = 10 * time.Second
+
 var digits = []string{
 	"75557", "26227", "71747", "71717", "55711", "74717", "74757", "71111", "75757", "75717",
 }
@@ -203,8 +205,12 @@ func (c *canvas) count(p plan, d time.Duration) {
 		view.h -= 2
 		c.center(view.h+1, p.targetLine(), 90)
 	}
-	if sec <= 10 && view.h >= 11 && view.w >= 34 {
-		view.finalSeconds(p.countdown(sec), sec, d)
+	if d <= finalCountdown && view.h >= 9 && view.w >= 8 {
+		label := p.countdown(sec)
+		if len(label) > view.w {
+			label = remainingTime(sec)
+		}
+		view.finalSeconds(label, sec, d)
 		return
 	}
 	if view.largeClock(sec, p.name) {
@@ -251,7 +257,7 @@ func (c *canvas) finalSeconds(label string, sec int, d time.Duration) {
 		}
 	}
 	width := min(c.w-4, 46)
-	n := int(float64(width) * d.Seconds() / 10)
+	n := int(float64(width) * d.Seconds() / finalCountdown.Seconds())
 	c.center(top+5*sy+1, strings.Repeat("=", n)+strings.Repeat(".", width-n), 93)
 }
 

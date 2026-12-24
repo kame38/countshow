@@ -25,7 +25,7 @@ jobs:
       - if: runner.os != 'Windows'
         run: python3 scripts/smoke.py ./countshow
       - if: runner.os == 'Windows'
-        run: .\countshow.exe --in 1s --plain
+        run: .\countshow.exe --birthday --at (Get-Date -Format 'MM/dd') --plain
 
       - name: Test Homebrew installation from a local tap
         if: runner.os == 'macOS'

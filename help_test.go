@@ -11,13 +11,13 @@ func TestHelp(t *testing.T) {
 	t.Setenv("COUNTSHOW_LANG", "ja")
 	for args, want := range map[string]string{
 		"": "Try it now", "help": "--newyear", "-h": "--help", "--help": "--birthday",
-		"help birthday": "countshow --birthday --at 07/15 10:00", "help --in": "countshow --in 30s",
+		"help birthday": "countshow --birthday --at 07/15 10:00", "help --at": "RFC3339",
 		"help show-target": "countshow --newyear --show-target",
 		"--license":        licenseText,
 	} {
 		var out strings.Builder
 		_, err := parse(strings.Fields(args), time.Now(), &out)
-		if err != flag.ErrHelp || !strings.Contains(out.String(), want) || strings.Contains(out.String(), "--demo") {
+		if err != flag.ErrHelp || !strings.Contains(out.String(), want) || strings.Contains(out.String(), "--demo") || strings.Contains(out.String(), "--in ") {
 			t.Errorf("%q: %v %q", args, err, out.String())
 		}
 	}
@@ -28,7 +28,7 @@ func TestSuggestions(t *testing.T) {
 	for args, want := range map[string]string{
 		"--newyaer": "Unknown option \"--newyaer\".\nDid you mean --newyear?", "--newyea": "--newyear", "--chri": "--christmas",
 		"help brithday": "--birthday", "halloween": "--halloween", "--hlep": "--help",
-		"--birthday": "07/15", "--birthday 13-32": "07/15", "--in 2": "30s", "--length": "20s",
+		"--birthday": "07/15", "--birthday 13-32": "07/15", "--in 2": "Unknown option", "--length": "20s",
 		"--valentine --show-targte": "--show-target", "--zzzzzz": "Unknown option",
 	} {
 		var out strings.Builder

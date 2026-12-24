@@ -15,5 +15,5 @@ docker run --rm -v "$work/apt:/repo:ro" debian:bookworm-slim sh -ec '
   apt-get update
   apt install -y countshow
   countshow --version
-  test "$(countshow --in 0 --plain)" = "CELEBRATE!"
+  test "$(countshow --birthday --at "$(date +%m/%d)" --plain)" = "HAPPY BIRTHDAY"
 '

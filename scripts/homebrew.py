@@ -24,7 +24,8 @@ def formula(repo, tag, checksums):
   end
 
   test do
-    assert_match "CELEBRATE!", shell_output("#{bin}/countshow --in 0 --plain")
+    today = Time.now.strftime("%m/%d")
+    assert_match "HAPPY BIRTHDAY", shell_output("#{bin}/countshow --birthday --at #{today} --plain")
   end
 end
 ''')

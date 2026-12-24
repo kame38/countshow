@@ -39,10 +39,15 @@ type plan struct {
 	length        time.Duration
 }
 
+// A scheduled time stays valid through the end of its local calendar day.
+func todayOrLater(t, now time.Time) bool {
+	return t.After(now) || (t.Year() == now.Year() && t.YearDay() == now.YearDay())
+}
+
 func (e event) next(now time.Time, hour, minute, second int) time.Time {
 	for y := now.Year(); ; y++ {
 		t := time.Date(y, e.month, e.day, hour, minute, second, 0, now.Location())
-		if t.Month() == e.month && t.Day() == e.day && t.After(now) {
+		if t.Month() == e.month && t.Day() == e.day && todayOrLater(t, now) {
 			return t
 		}
 	}
@@ -125,8 +130,14 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 	f.BoolVar(&p.plain, "plain", false, "disable terminal animation")
 	f.DurationVar(&p.length, "length", 12*time.Second, "celebration duration")
 	f.BoolVar(&p.showTarget, "show-target", false, "show the scheduled local date and time")
-	delay := f.Duration("in", 0, "override date with a delay (e.g. 2m30s, 0 for now)")
-	at := f.String("at", "", "birthday date or RFC3339 timestamp")
+	var at string
+	f.Func("at", "birthday date or RFC3339 timestamp", func(value string) error {
+		if value == "" {
+			return errors.New("expected a date")
+		}
+		at = value
+		return nil
+	})
 	ver := f.Bool("version", false, "print version")
 	license := f.Bool("license", false, "print MIT license")
 	if err := f.Parse(joinDateTime(args)); err != nil {
@@ -167,45 +178,30 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 	if p.length <= 0 {
 		return p, errors.New("--length must be positive")
 	}
-	override := ""
-	n := 0
-	f.Visit(func(v *flag.Flag) {
-		if v.Name == "in" || v.Name == "at" {
-			override = v.Name
-			n++
-		}
-	})
-	if n > 1 {
-		return p, errors.New("choose only one of --in or --at")
-	}
 	if len(chosen) == 1 {
 		p.event = chosen[0]
-	} else if n > 0 {
+	} else if at != "" {
 		p.event = event{name: "party", greeting: "CELEBRATE!"}
 	} else {
 		usage(out)
 		return p, flag.ErrHelp
 	}
-	if p.name == "birthday" {
-		if override != "at" {
-			return p, errors.New(birthdayUsage)
+	switch {
+	case p.name == "birthday":
+		target, err := birthdayTarget(at, now)
+		if err != nil {
+			return p, err
 		}
-		target, err := birthdayTarget(*at, now)
 		p.target = target
-		return p, err
-	}
-	switch override {
-	case "at":
-		t, err := time.Parse(time.RFC3339, *at)
-		if err != nil || !t.After(now) {
-			return p, errors.New("--at needs a future timestamp with zone, e.g. 2030-01-01T00:00:00+09:00")
+	case at != "":
+		t, err := time.Parse(time.RFC3339, at)
+		if err != nil {
+			return p, errors.New("--at needs an RFC3339 timestamp, e.g. 2030-01-01T00:00:00+09:00")
 		}
 		p.target = t.In(now.Location())
-	case "in":
-		if *delay < 0 {
-			return p, errors.New("--in cannot be negative")
+		if !todayOrLater(p.target, now) {
+			return p, errors.New("--at must be today or later in local time")
 		}
-		p.target = now.Add(*delay)
 	default:
 		p.target = p.next(now, 0, 0, 0)
 	}
@@ -289,12 +285,12 @@ func run(ctx context.Context, p plan, out *os.File) {
 				draw(d, 0)
 			}
 			interval := time.Second
-			if animate && d <= 10*time.Second {
+			if animate && d <= finalCountdown {
 				interval = time.Second / 20
 			}
 			wait := (d-1)%interval + 1
 			if animate {
-				// A relative countdown may tick between wall-clock seconds.
+				// A fractional target can tick between wall-clock seconds.
 				wait = min(wait, time.Until(time.Now().Truncate(time.Second).Add(time.Second)))
 			}
 			if !timer(ctx, min(left(), wait)) {

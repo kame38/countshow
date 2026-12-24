@@ -14,21 +14,21 @@ cd countshow
 go install .
 ~~~
 
-Add Go's bin directory to your PATH, or run `go run . --in 5s` from the project folder.
+Add Go's bin directory to your PATH, or run `go run . --newyear` from the project folder.
 
 ## Try it
 
 ~~~sh
 countshow --newyear
 countshow --birthday --at 07/15 10:00
-countshow --halloween --in 3s
+countshow --halloween
 countshow --christmas -s
-countshow --valentine --in 0
+countshow --valentine
 countshow --help
 ~~~
 
 Birthdays require `--at MM/DD` with an optional local time (`HH:MM` or `HH:MM:SS`).
-The default is midnight.
+The default is midnight. If today's event time has passed, the celebration starts immediately.
 
 In a local macOS terminal, `-s` returns the prompt and opens a small animation
 window at the scheduled time. Use the printed cancellation command to stop it

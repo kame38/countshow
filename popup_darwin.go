@@ -35,7 +35,9 @@ func schedulePopup(args []string, now time.Time, p plan) error {
 	if err := cmd.Start(); err != nil {
 		return err
 	}
-	fmt.Fprintf(os.Stderr, "Scheduled for %s. Cancel with: kill %d\n", p.target.Format("2006-01-02 15:04:05"), cmd.Process.Pid)
+	if p.target.After(now) {
+		fmt.Fprintf(os.Stderr, "Scheduled for %s. Cancel with: kill %d\n", p.target.Format("2006-01-02 15:04:05"), cmd.Process.Pid)
+	}
 	return cmd.Process.Release()
 }
 
