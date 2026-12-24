@@ -175,7 +175,7 @@ func TestShowTarget(t *testing.T) {
 	c.reset(79, 24)
 	c.frame(p, p.target.Sub(now), 0, now)
 	frame := c.ansi(false)
-	for _, want := range []string{"(_)   until BIRTHDAY   (_)", "TARGET  2027-01-01 00:00:00", "LOCAL   2026-12-31  23:59:55"} {
+	for _, want := range []string{"* until BIRTHDAY *", "TARGET  2027-01-01 00:00:00", "LOCAL   2026-12-31  23:59:55"} {
 		if !strings.Contains(frame, want) {
 			t.Errorf("missing %q in %q", want, frame)
 		}
@@ -200,12 +200,12 @@ func TestLargeClock(t *testing.T) {
 		c.reset(width, 24)
 		c.frame(p, d, 0, now)
 		frame := c.ansi(false)
-		for _, want := range []string{"309 Days and", "until HALLOWEEN", "^v^", "TARGET", "LOCAL", "#####"} {
+		for _, want := range []string{"309 Days and", "* until HALLOWEEN *", "TARGET", "LOCAL", "#####"} {
 			if !strings.Contains(frame, want) {
 				t.Errorf("missing %q at width %d", want, width)
 			}
 		}
-		if strings.Count(frame, "*") != dots {
+		if strings.Count(frame, "*") != dots+2 {
 			t.Errorf("missing separators at width %d", width)
 		}
 	}
@@ -327,7 +327,7 @@ func TestFinalSeconds(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		label := "until " + strings.ToUpper(p.name)
+		label := "* until " + strings.ToUpper(p.name) + " *"
 		for _, size := range [][2]int{{79, 24}, {159, 36}, {20, 11}} {
 			var c canvas
 			var caption string

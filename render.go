@@ -197,18 +197,7 @@ func (c *canvas) largeClock(sec int, name string) bool {
 
 func (c *canvas) eventCaption(y int, name string) {
 	label := "until " + strings.ToUpper(name)
-	accent := "*"
-	switch name {
-	case "halloween":
-		accent = "\\^v^/"
-	case "valentine":
-		accent = "<3"
-	case "christmas":
-		accent = "+ * +"
-	case "birthday":
-		accent = "(_)"
-	}
-	decorated := accent + "   " + label + "   " + accent
+	decorated := "* " + label + " *"
 	switch {
 	case len(decorated) <= c.w:
 		c.center(y, decorated, 93)

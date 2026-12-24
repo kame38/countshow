@@ -45,11 +45,11 @@ assert code == 0 and b' until ' not in data and b'TARGET' not in data and b'HAPP
 stamps = re.findall(rb'LOCAL   (\d{4}-\d\d-\d\d  \d\d:\d\d:\d\d)', data)
 assert len(set(stamps)) >= 2, 'clock did not advance'
 code, data = check('--christmas', '--at', timestamp(0.5), '--length', '200ms', '--show-target')
-assert code == 0 and b'+ * +   until CHRISTMAS   + * +' in data and b'TARGET  ' in data and b'MERRY CHRISTMAS' in data
+assert code == 0 and b'* until CHRISTMAS *' in data and b'TARGET  ' in data and b'MERRY CHRISTMAS' in data
 assert b'00:00:01 until' not in data and b'====' not in data and b'....' not in data
 code, data = check('--newyear', '--at', timestamp(25*3600), interrupt=True)
 assert code == 130 and b'HAPPY NEW YEAR' not in data
-assert b'1 Day and' in data and b'until NEWYEAR' in data and b'####' in data and b'TARGET' not in data
+assert b'1 Day and' in data and b'* until NEWYEAR *' in data and b'####' in data and b'TARGET' not in data
 for flags in ([], ['--show-target'], ['--show-target', '-s']):
     output = subprocess.check_output([sys.argv[1], '--christmas', '--at', timestamp(0.4), *flags], timeout=4)
     lines = output.splitlines()
