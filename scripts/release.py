@@ -10,6 +10,8 @@ import tarfile
 import tempfile
 import zipfile
 
+from homebrew import formula
+
 tag = sys.argv[1]
 if not re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
     sys.exit("Expected vMAJOR.MINOR.PATCH")
@@ -74,39 +76,12 @@ def archive(system, arch):
         if system == "linux":
             deb(binary, arch, root / "pkg")
 
-def formula():
-    site = "https://github.com/" + repo
-    lines = [f'''class Countshow < Formula
-  desc "Terminal countdown with seasonal animations and fireworks"
-  homepage "{site}"
-  version "{version}"
-  license "MIT"''']
-    for system, os_name in (("darwin", "macos"), ("linux", "linux")):
-        lines.append(f"\n  on_{os_name} do")
-        for arch, cpu in (("arm64", "arm"), ("amd64", "intel")):
-            filename = f"{name}_{system}_{arch}.tar.gz"
-            lines.append(f'''    on_{cpu} do
-      url "{site}/releases/download/{tag}/{filename}"
-      sha256 "{digest(out / filename)}"
-    end''')
-        lines.append("  end")
-    lines.append('''
-  def install
-    bin.install "countshow"
-  end
-
-  test do
-    assert_match "CELEBRATE!", shell_output("#{bin}/countshow --in 0 --plain")
-  end
-end
-''')
-    (out / (name+".rb")).write_text("\n".join(lines))
-
 os.umask(0o022)
 for system in ("linux", "darwin", "windows"):
     for arch in ("amd64", "arm64"):
         archive(system, arch)
 if repo:
-    formula()
+    checksums = {p.name: digest(p) for p in out.glob("*.tar.gz")}
+    (out / "countshow.rb").write_text(formula(repo, tag, checksums))
 (out / "SHA256SUMS").write_text(
     "".join(f"{digest(p)}  {p.name}\n" for p in sorted(out.iterdir())))

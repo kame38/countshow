@@ -114,22 +114,88 @@ func (p plan) targetLine() string {
 	return p.target.Format("TARGET  2006-01-02 15:04:05")
 }
 
+// Each character occupies a fixed number of columns so the clock stays
+// centered as the digits change. Colons use a narrower cell.
+var doubleWidth = strings.NewReplacer("#", "##", " ", "  ")
+
+var clockDigits = [10][7]string{
+	{" #### ", "##  ##", "##  ##", "##  ##", "##  ##", "##  ##", " #### "},
+	{"  ##  ", " ###  ", "  ##  ", "  ##  ", "  ##  ", "  ##  ", "######"},
+	{" #### ", "##  ##", "    ##", "   ## ", "  ##  ", " ##   ", "######"},
+	{"##### ", "    ##", "    ##", " #### ", "    ##", "    ##", "##### "},
+	{"   ## ", "  ### ", " ## ##", "##  ##", "######", "    ##", "    ##"},
+	{"######", "##    ", "##    ", "##### ", "    ##", "##  ##", " #### "},
+	{" #### ", "##    ", "##    ", "##### ", "##  ##", "##  ##", " #### "},
+	{"######", "    ##", "   ## ", "  ##  ", " ##   ", " ##   ", " ##   "},
+	{" #### ", "##  ##", "##  ##", " #### ", "##  ##", "##  ##", " #### "},
+	{" #### ", "##  ##", "##  ##", " #####", "    ##", "    ##", " #### "},
+}
+
+func (c *canvas) largeClock(clock, name string) bool {
+	width := 7*len(clock) - 4*strings.Count(clock, ":") - 1
+	if c.w < width || c.h < 10 {
+		return false
+	}
+	scale := 1
+	if c.w >= 2*width && c.h >= 19 {
+		scale = 2
+	}
+	top := (c.h - (7*scale + 3)) / 2
+	x := (c.w - width*scale) / 2
+	for _, r := range clock {
+		if r == ':' {
+			for _, y := range []int{2, 4} {
+				c.line(x, top+y*scale, strings.Repeat("*", 2*scale), 93)
+			}
+			x += 3 * scale
+			continue
+		}
+		for y, row := range clockDigits[r-'0'] {
+			ink := [...]int{97, 97, 96, 96, 96, 36, 36}[y]
+			if scale == 2 {
+				row = doubleWidth.Replace(row)
+			}
+			for j := 0; j < scale; j++ {
+				c.line(x, top+y*scale+j, row, ink)
+			}
+		}
+		x += 7 * scale
+	}
+	label := "until " + strings.ToUpper(name)
+	accent := "*"
+	switch name {
+	case "halloween":
+		accent = "\\^v^/"
+	case "valentine":
+		accent = "<3"
+	case "christmas":
+		accent = "+ * +"
+	case "birthday":
+		accent = "(_)"
+	}
+	c.center(top+7*scale+2, accent+"   "+label+"   "+accent, 93)
+	return true
+}
+
 func (c *canvas) count(p plan, d time.Duration) {
 	sec := secondsLeft(d)
-	label := p.countdown(sec)
-	if len(label) > c.w {
-		label = remainingTime(sec)
-	}
 	view := *c
 	if p.showTarget && c.w >= len(p.targetLine()) && c.h >= 3 {
 		view.h -= 2
 		c.center(view.h+1, p.targetLine(), 90)
 	}
-	if sec > 10 || view.h < 11 || view.w < 34 {
-		view.center(view.h/2, label, 96)
+	if sec <= 10 && view.h >= 11 && view.w >= 34 {
+		view.finalSeconds(p.countdown(sec), sec, d)
 		return
 	}
-	view.finalSeconds(label, sec, d)
+	if view.largeClock(remainingTime(sec), p.name) {
+		return
+	}
+	label := p.countdown(sec)
+	if len(label) > view.w {
+		label = remainingTime(sec)
+	}
+	view.center(view.h/2, label, 96)
 }
 
 func (c *canvas) finalSeconds(label string, sec int, d time.Duration) {

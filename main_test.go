@@ -150,11 +150,17 @@ func TestCountdown(t *testing.T) {
 		c.reset(79, 24)
 		c.frame(p, tc.left, 0, now)
 		frame := c.ansi(false)
-		if !strings.Contains(frame, tc.want) || strings.Contains(frame, "TARGET") || !strings.Contains(frame, "LOCAL") {
-			t.Errorf("expected %q with only the local clock: %q", tc.want, frame)
+		if got := p.countdown(secondsLeft(tc.left)); got != tc.want {
+			t.Errorf("got %q, want %q", got, tc.want)
 		}
-		if strings.Contains(frame, "#") != (tc.left <= 10*time.Second) {
-			t.Errorf("unexpected large digit visibility at %s", tc.left)
+		for _, want := range []string{"until NEWYEAR", "####", "LOCAL"} {
+			if !strings.Contains(frame, want) {
+				t.Errorf("missing %q at %s", want, tc.left)
+			}
+		}
+		hasBar := strings.Contains(frame, "....") || strings.Contains(frame, "====")
+		if strings.Contains(frame, "TARGET") || hasBar != (tc.left <= 10*time.Second) {
+			t.Errorf("unexpected target or progress bar at %s", tc.left)
 		}
 	}
 }
@@ -179,5 +185,33 @@ func TestShowTarget(t *testing.T) {
 	frame = c.ansi(false)
 	if !strings.Contains(frame, "00:00:05") || !strings.Contains(frame, "23:59:55") || strings.Contains(frame, "TARGET") {
 		t.Errorf("unexpected compact countdown: %q", frame)
+	}
+}
+
+func TestLargeClock(t *testing.T) {
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	p, err := parse([]string{"--halloween", "--show-target"}, now, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := (309*24+21)*time.Hour + 56*time.Minute + 15*time.Second
+	var c canvas
+	for width, dots := range map[int]int{79: 12, 160: 24} {
+		c.reset(width, 24)
+		c.frame(p, d, 0, now)
+		frame := c.ansi(false)
+		for _, want := range []string{"until HALLOWEEN", "^v^", "TARGET", "LOCAL", "#####"} {
+			if !strings.Contains(frame, want) {
+				t.Errorf("missing %q at width %d", want, width)
+			}
+		}
+		if strings.Count(frame, "*") != dots {
+			t.Errorf("missing separators at width %d", width)
+		}
+	}
+	c.reset(40, 16)
+	c.frame(p, d, 0, now)
+	if !strings.Contains(c.ansi(false), "309:21:56:15 until HALLOWEEN") {
+		t.Error("missing compact countdown")
 	}
 }

@@ -1,3 +1,5 @@
 /countshow
 /countshow.exe
 /dist/
+
+__pycache__/

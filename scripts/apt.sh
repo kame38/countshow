@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Make a flat, signed repository suitable for static HTTPS hosting.
 set -euo pipefail
-if [[ $# != 3 ]]; then
-  echo 'Usage: scripts/apt.sh dist/v0.3.0 output-directory signing-key-fingerprint' >&2
+if [[ $# != 4 ]]; then
+  echo 'Usage: scripts/apt.sh package-directory output-directory signing-key-fingerprint repository-url' >&2
   exit 2
 fi
 umask 022
@@ -25,3 +25,8 @@ gpg --batch --export-options export-minimal --export "$3" > countshow.gpg
 test -s countshow.gpg
 gpg --local-user "$3" --digest-algo SHA256 --clearsign --output InRelease Release
 gpg --no-default-keyring --keyring "$PWD/countshow.gpg" --verify InRelease
+# APT 2.4 and later support a repository-specific key in the source file.
+{
+  printf 'Types: deb\nURIs: %s\nSuites: ./\nArchitectures: amd64 arm64\nSigned-By:\n' "$4"
+  gpg --batch --armor --export-options export-minimal --export "$3" | sed -e 's/^$/./' -e 's/^/ /'
+} > countshow.sources

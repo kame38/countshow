@@ -27,8 +27,25 @@ jobs:
       - if: runner.os == 'Windows'
         run: .\countshow.exe --in 1s --plain
 
+      - name: Test Homebrew installation from a local tap
+        if: runner.os == 'macOS'
+        run: scripts/test-homebrew.sh
+
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - name: Build and verify packages without publishing
+        run: |
+          python3 scripts/release.py v0.0.0
+          (cd dist/v0.0.0 && sha256sum -c SHA256SUMS)
+          scripts/test-apt.sh dist/v0.0.0
+
   release:
-    needs: test
+    needs: [test, packages]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
