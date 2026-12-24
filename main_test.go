@@ -105,3 +105,25 @@ func TestEventAnimations(t *testing.T) {
 		}
 	}
 }
+
+func TestLiveClock(t *testing.T) {
+	now := time.Date(2026, 12, 31, 23, 59, 59, 0, time.FixedZone("JST", 9*3600))
+	for _, args := range []string{"--newyear", "--christmas", "--birthday 07-15", "--valentine", "--halloween"} {
+		p, err := parse(strings.Fields(args), now, io.Discard)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var c canvas
+		for i, stamp := range []string{"2026-12-31  23:59:59", "2027-01-01  00:00:00", "2027-01-01  00:00:01"} {
+			c.reset(79, 23)
+			c.frame(p, time.Duration(max(1-i, 0))*time.Second, float64(i), now.Add(time.Duration(i)*time.Second))
+			frame := c.ansi(false)
+			if !strings.Contains(frame, "LOCAL   "+stamp+"   UTC+09:00") {
+				t.Errorf("%s missing clock %s", args, stamp)
+			}
+			if i > 0 && !strings.Contains(frame, p.greeting) {
+				t.Errorf("%s missing greeting", args)
+			}
+		}
+	}
+}

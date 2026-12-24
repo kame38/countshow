@@ -41,7 +41,7 @@ Version: {version}
 Architecture: {arch}
 Section: games
 Priority: optional
-Maintainer: countshow contributors <countshow@users.noreply.github.com>
+Maintainer: Kohki Amemiya <countshow@users.noreply.github.com>
 Description: Terminal countdown with seasonal animations and fireworks
 """)
     subprocess.run(["dpkg-deb", "--root-owner-group", "--build", str(root),

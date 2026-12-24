@@ -2,7 +2,7 @@
 # Make a flat, signed repository suitable for static HTTPS hosting.
 set -euo pipefail
 if [[ $# != 3 ]]; then
-  echo 'Usage: scripts/apt.sh dist/v0.2.1 output-directory signing-key-fingerprint' >&2
+  echo 'Usage: scripts/apt.sh dist/v0.3.0 output-directory signing-key-fingerprint' >&2
   exit 2
 fi
 umask 022

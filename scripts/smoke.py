@@ -2,6 +2,7 @@
 import fcntl
 import os
 import pty
+import re
 import select
 import struct
 import subprocess
@@ -34,8 +35,10 @@ def check(*args, silent=False, interrupt=False):
     os.close(slave)
     return proc.returncode, buf
 
-code, data = check('--newyear', '-s', '--in', '500ms', '--length', '1s', silent=True)
+code, data = check('--newyear', '-s', '--in', '500ms', '--length', '1.3s', silent=True)
 assert code == 0 and b'GET READY' not in data and b'HAPPY NEW YEAR' in data
+stamps = re.findall(rb'LOCAL   (\d{4}-\d\d-\d\d  \d\d:\d\d:\d\d)', data)
+assert len(set(stamps)) >= 2, 'clock did not advance'
 code, data = check('--christmas', '--in', '200ms', '--length', '200ms')
 assert code == 0 and b'GET READY' in data and b'MERRY CHRISTMAS' in data
 code, data = check('--demo', interrupt=True)

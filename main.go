@@ -200,11 +200,7 @@ func run(ctx context.Context, p plan, out *os.File) {
 			return
 		}
 		screen.reset(min(240, w-1), min(90, h))
-		if remaining > 0 {
-			screen.count(p, remaining)
-		} else {
-			screen.show(p, elapsed)
-		}
+		screen.frame(p, remaining, elapsed, time.Now())
 		fmt.Fprint(out, screen.ansi(color))
 	}
 	// Recheck wall time after sleep, clock changes, and resume.
@@ -245,7 +241,12 @@ func run(ctx context.Context, p plan, out *os.File) {
 			if animate && d <= 10*time.Second {
 				interval = time.Second / 20
 			}
-			if !timer(ctx, min(left(), (d-1)%interval+1)) {
+			wait := (d-1)%interval + 1
+			if animate {
+				// A relative countdown may tick between wall-clock seconds.
+				wait = min(wait, time.Until(time.Now().Truncate(time.Second).Add(time.Second)))
+			}
+			if !timer(ctx, min(left(), wait)) {
 				return
 			}
 		}

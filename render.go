@@ -64,6 +64,31 @@ func (c *canvas) ansi(color bool) string {
 	return b.String()
 }
 
+// Reserve the bottom row for the live clock. The scene shares the buffer
+// but uses a shorter viewport, so fireworks cannot cover the time.
+func (c *canvas) frame(p plan, remaining time.Duration, elapsed float64, now time.Time) {
+	scene := *c
+	if c.h >= 3 && c.w >= 8 {
+		stamp := now.Format("15:04:05")
+		if c.w >= 19 {
+			stamp = now.Format("2006-01-02 15:04:05")
+		}
+		if c.w >= 40 {
+			stamp = now.Format("LOCAL   2006-01-02  15:04:05   UTC-07:00")
+		}
+		c.center(c.h-1, stamp, 96)
+		scene.h--
+		if c.h >= 16 {
+			scene.h--
+		}
+	}
+	if remaining > 0 {
+		scene.count(p, remaining)
+	} else {
+		scene.show(p, elapsed)
+	}
+}
+
 var digits = []string{
 	"75557", "26227", "71747", "71717", "55711", "74717", "74757", "71111", "75757", "75717", "02020",
 }
@@ -112,7 +137,7 @@ func (c *canvas) count(p plan, d time.Duration) {
 		n := int(float64(width) * d.Seconds() / 10)
 		c.center(top+5*sy+1, strings.Repeat("=", n)+strings.Repeat(".", width-n), 93)
 	} else {
-		c.center(top+5*sy+1, p.target.Format("2006-01-02 15:04:05 MST"), 90)
+		c.center(top+5*sy+1, p.target.Format("TARGET  2006-01-02 15:04:05"), 90)
 	}
 }
 
