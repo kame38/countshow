@@ -27,7 +27,7 @@ countshow --valentine
 countshow --help
 ~~~
 
-Birthdays require `--at MM/DD` with an optional local time (`HH:MM` or `HH:MM:SS`).
+Birthdays require `--at MM/DD` with an optional local time such as `2:41`, `02:41` or `14:30:15`.
 The default is midnight. If today's event time has passed, the celebration starts immediately.
 
 In a local macOS terminal, `-s` returns the prompt and opens a small animation

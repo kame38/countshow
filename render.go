@@ -89,8 +89,6 @@ func (c *canvas) frame(p plan, remaining time.Duration, elapsed float64, now tim
 	}
 }
 
-const finalCountdown = 10 * time.Second
-
 var digits = []string{
 	"75557", "26227", "71747", "71717", "55711", "74717", "74757", "71111", "75757", "75717",
 }
@@ -151,7 +149,12 @@ func (c *canvas) largeClock(sec int, name string) bool {
 		header = 2
 	}
 	width := 7*len(clock) - 4*strings.Count(clock, ":") - 1
-	if c.w < width || c.h < 10+header {
+	final := sec <= 10
+	if final {
+		if c.w < 8 || c.h < 9 {
+			return false
+		}
+	} else if c.w < width || c.h < 10+header {
 		return false
 	}
 	scale := 1
@@ -159,6 +162,13 @@ func (c *canvas) largeClock(sec int, name string) bool {
 		scale = 2
 	}
 	top := (c.h-(7*scale+3+header))/2 + header
+	// Keep the event caption in place when the clock switches to seconds.
+	captionY := min(c.h-1, top+7*scale+2)
+	c.eventCaption(captionY, name)
+	if final {
+		c.finalSeconds(sec, captionY)
+		return true
+	}
 	if days != "" {
 		c.center(top-2, days, 97)
 	}
@@ -182,6 +192,10 @@ func (c *canvas) largeClock(sec int, name string) bool {
 		}
 		x += 7 * scale
 	}
+	return true
+}
+
+func (c *canvas) eventCaption(y int, name string) {
 	label := "until " + strings.ToUpper(name)
 	accent := "*"
 	switch name {
@@ -194,8 +208,15 @@ func (c *canvas) largeClock(sec int, name string) bool {
 	case "birthday":
 		accent = "(_)"
 	}
-	c.center(top+7*scale+2, accent+"   "+label+"   "+accent, 93)
-	return true
+	decorated := accent + "   " + label + "   " + accent
+	switch {
+	case len(decorated) <= c.w:
+		c.center(y, decorated, 93)
+	case len(label) <= c.w:
+		c.center(y, label, 93)
+	case len(name) <= c.w:
+		c.center(y, strings.ToUpper(name), 93)
+	}
 }
 
 func (c *canvas) count(p plan, d time.Duration) {
@@ -204,14 +225,6 @@ func (c *canvas) count(p plan, d time.Duration) {
 	if p.showTarget && c.w >= len(p.targetLine()) && c.h >= 3 {
 		view.h -= 2
 		c.center(view.h+1, p.targetLine(), 90)
-	}
-	if d <= finalCountdown && view.h >= 9 && view.w >= 8 {
-		label := p.countdown(sec)
-		if len(label) > view.w {
-			label = remainingTime(sec)
-		}
-		view.finalSeconds(label, sec, d)
-		return
 	}
 	if view.largeClock(sec, p.name) {
 		return
@@ -235,15 +248,14 @@ func (c *canvas) count(p plan, d time.Duration) {
 	view.center(mid, label, 96)
 }
 
-func (c *canvas) finalSeconds(label string, sec int, d time.Duration) {
+func (c *canvas) finalSeconds(sec, captionY int) {
 	clock := fmt.Sprint(sec)
 	sx := min(6, c.w/(4*len(clock)))
 	sy := 1
 	if c.h >= 19 {
 		sy = 2
 	}
-	top := c.h/2 - 5*sy/2
-	c.center(top-2, label, 93)
+	top := captionY - 5*sy - 2
 	for i, r := range clock {
 		for y, mask := range digits[r-'0'] {
 			for x := 0; x < 3; x++ {
@@ -256,9 +268,6 @@ func (c *canvas) finalSeconds(label string, sec int, d time.Duration) {
 			}
 		}
 	}
-	width := min(c.w-4, 46)
-	n := int(float64(width) * d.Seconds() / finalCountdown.Seconds())
-	c.center(top+5*sy+1, strings.Repeat("=", n)+strings.Repeat(".", width-n), 93)
 }
 
 var palette = []int{96, 93, 95, 92, 91, 94}

@@ -53,7 +53,7 @@ func (e event) next(now time.Time, hour, minute, second int) time.Time {
 	}
 }
 
-const birthdayUsage = "--birthday requires --at MM/DD [HH:MM[:SS]]. Try countshow --birthday --at 07/15 10:00"
+const birthdayUsage = "--birthday requires --at MM/DD [H:MM[:SS]]. Try countshow --birthday --at 07/15 9:30"
 
 // Join an unquoted birthday time before flag parsing so options can follow it.
 func joinDateTime(args []string) []string {
@@ -72,6 +72,10 @@ func joinDateTime(args []string) []string {
 }
 
 func birthdayTarget(value string, now time.Time) (time.Time, error) {
+	// Normalize a single-digit hour before the strict local-time round trip.
+	if date, clock, ok := strings.Cut(value, " "); ok && len(clock) >= 2 && clock[1] == ':' {
+		value = date + " 0" + clock
+	}
 	for _, layout := range []string{"01/02", "01/02 15:04", "01/02 15:04:05"} {
 		if len(value) != len(layout) {
 			continue
@@ -284,11 +288,7 @@ func run(ctx context.Context, p plan, out *os.File) {
 			if animate {
 				draw(d, 0)
 			}
-			interval := time.Second
-			if animate && d <= finalCountdown {
-				interval = time.Second / 20
-			}
-			wait := (d-1)%interval + 1
+			wait := (d-1)%time.Second + 1
 			if animate {
 				// A fractional target can tick between wall-clock seconds.
 				wait = min(wait, time.Until(time.Now().Truncate(time.Second).Add(time.Second)))

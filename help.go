@@ -20,7 +20,7 @@ var options = []option{
 	{"halloween", "", "Oct 31  Pumpkin and bats", "--halloween"},
 	{"christmas", "", "Dec 25  Tree and snow", "--christmas"},
 	{"birthday", "", "Cake and balloons (requires --at MM/DD)", "--birthday --at 07/15 10:00"},
-	{"at", "DATE", "Birthday MM/DD [HH:MM[:SS]] or an RFC3339 timestamp", "--at 2030-01-01T00:00:00+09:00"},
+	{"at", "DATE", "Birthday MM/DD [H:MM[:SS]] or an RFC3339 timestamp", "--at 2030-01-01T00:00:00+09:00"},
 	{"show-target", "", "Show the scheduled local date and time", "--newyear --show-target"},
 	{"s", "", "Silent wait (background popup on local macOS terminals)", "--newyear -s"},
 	{"length", "DURATION", "Animation duration (default 12s)", "--christmas --length 20s"},
@@ -68,10 +68,10 @@ func topic(w io.Writer, name string) error {
 		if name == o.name {
 			o.line(w)
 			if name == "birthday" {
-				fmt.Fprintln(w, "  Use --at MM/DD [HH:MM[:SS]] in local time. The default is midnight.")
+				fmt.Fprintln(w, "  Use --at MM/DD [H:MM[:SS]] in local time. The default is midnight.")
 				fmt.Fprintln(w, "  countshow --birthday --at 07/15")
 				fmt.Fprintln(w, "  countshow "+o.example)
-				fmt.Fprintln(w, "  countshow --birthday --at 07/15 10:00:30")
+				fmt.Fprintln(w, "  countshow --birthday --at 07/15 9:30:15")
 				return nil
 			}
 			if name == "s" {

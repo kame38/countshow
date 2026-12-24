@@ -159,7 +159,7 @@ func TestCountdown(t *testing.T) {
 			}
 		}
 		hasBar := strings.Contains(frame, "....") || strings.Contains(frame, "====")
-		if strings.Contains(frame, "TARGET") || hasBar != (tc.left <= 10*time.Second) {
+		if strings.Contains(frame, "TARGET") || hasBar {
 			t.Errorf("unexpected target or progress bar at %s", tc.left)
 		}
 	}
@@ -175,7 +175,7 @@ func TestShowTarget(t *testing.T) {
 	c.reset(79, 24)
 	c.frame(p, p.target.Sub(now), 0, now)
 	frame := c.ansi(false)
-	for _, want := range []string{"00:00:05 until BIRTHDAY", "TARGET  2027-01-01 00:00:00", "LOCAL   2026-12-31  23:59:55"} {
+	for _, want := range []string{"(_)   until BIRTHDAY   (_)", "TARGET  2027-01-01 00:00:00", "LOCAL   2026-12-31  23:59:55"} {
 		if !strings.Contains(frame, want) {
 			t.Errorf("missing %q in %q", want, frame)
 		}
@@ -220,11 +220,15 @@ func TestBirthdaySchedule(t *testing.T) {
 	zone := time.FixedZone("JST", 9*3600)
 	now := time.Date(2026, 7, 15, 10, 0, 0, 0, zone)
 	for args, want := range map[string]string{
-		"--birthday --at 07/15":                     "2026-07-15 00:00:00",
-		"--birthday --at 07/15 10:00":               "2026-07-15 10:00:00",
-		"--birthday --at 07/15 10:00:30":            "2026-07-15 10:00:30",
-		"--birthday --at 07/15 10:01 --show-target": "2026-07-15 10:01:00",
-		"--at 02/29 12:45 --birthday -s":            "2028-02-29 12:45:00",
+		"--birthday --at 12/25 2:41":                  "2026-12-25 02:41:00",
+		"--birthday --at 12/25 02:41":                 "2026-12-25 02:41:00",
+		"--birthday --at 12/25 2:41:30 --show-target": "2026-12-25 02:41:30",
+		"--birthday --at 07/15 0:00":                  "2026-07-15 00:00:00",
+		"--birthday --at 07/15":                       "2026-07-15 00:00:00",
+		"--birthday --at 07/15 10:00":                 "2026-07-15 10:00:00",
+		"--birthday --at 07/15 10:00:30":              "2026-07-15 10:00:30",
+		"--birthday --at 07/15 10:01 --show-target":   "2026-07-15 10:01:00",
+		"--at 02/29 12:45 --birthday -s":              "2028-02-29 12:45:00",
 	} {
 		p, err := parse(strings.Fields(args), now, io.Discard)
 		if err != nil || p.target.Location() != zone || p.target.Format(time.DateTime) != want || p.greeting != "HAPPY BIRTHDAY" {
@@ -234,6 +238,8 @@ func TestBirthdaySchedule(t *testing.T) {
 	for _, args := range []string{
 		"--birthday", "--birthday 07-15", "--birthday --in 0", "--birthday --at 07-15",
 		"--birthday --at 02/30", "--birthday --at 7/5", "--birthday --at 07/15 24:00",
+		"--birthday --at 07/15 2:4", "--birthday --at 07/15 2:41:5",
+		"--birthday --at 07/15 2:60", "--birthday --at 07/15 002:41",
 		"--birthday --at 07/15 10:60", "--birthday --at 07/15 10:00:60",
 		"--birthday --at 07/15 10:00 extra", "--birthday --at 07/15 --in 1s",
 		"--newyear --at 07/15 10:00",
@@ -316,26 +322,43 @@ func TestTimestampUsesLocalDay(t *testing.T) {
 
 func TestFinalSeconds(t *testing.T) {
 	now := time.Date(2026, 12, 31, 23, 59, 49, 0, time.UTC)
-	for _, args := range []string{"--newyear", "--birthday --at 01/01", "--at 2027-01-01T00:00:00Z"} {
+	for _, args := range []string{"--newyear", "--birthday --at 01/01", "--christmas", "--valentine", "--halloween", "--at 2027-01-01T00:00:00Z"} {
 		p, err := parse(strings.Fields(args), now, io.Discard)
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, size := range [][2]int{{79, 24}, {20, 11}} {
+		label := "until " + strings.ToUpper(p.name)
+		for _, size := range [][2]int{{79, 24}, {159, 36}, {20, 11}} {
 			var c canvas
+			var caption string
+			var row int
 			for sec := 11; sec > 0; sec-- {
 				left := time.Duration(sec) * time.Second
 				c.reset(size[0], size[1])
 				c.frame(p, left, 0, p.target.Add(-left))
 				frame := c.ansi(false)
-				if sec == 11 {
-					if strings.Contains(frame, "=") {
-						t.Errorf("early progress bar for %s", args)
-					}
-					continue
+				if strings.Contains(frame, "=") || strings.Contains(frame, "....") {
+					t.Errorf("unexpected bar at %ds on %v", sec, size)
 				}
-				if !strings.Contains(frame, remainingTime(sec)) || !strings.Contains(frame, "###") || !strings.Contains(frame, "=") {
-					t.Errorf("missing large countdown for %s at %ds on %v", args, sec, size)
+				if sec == 11 && size[0] < 47 {
+					continue // The compact clock has no separate caption.
+				}
+				if strings.Count(frame, label) != 1 || !strings.Contains(frame, "###") {
+					t.Fatalf("missing digits or event caption for %s at %ds on %v", args, sec, size)
+				}
+				if sec <= 10 && strings.Contains(frame, remainingTime(sec)+" until") {
+					t.Errorf("duplicate clock for %s at %ds on %v", args, sec, size)
+				}
+				lines := strings.Split(frame, "\n")
+				if caption == "" {
+					for i, line := range lines {
+						if strings.Contains(line, label) {
+							caption, row = line, i
+						}
+					}
+				}
+				if lines[row] != caption || !strings.Contains(strings.Join(lines[:row], ""), "###") {
+					t.Errorf("caption moved or changed for %s at %ds on %v", args, sec, size)
 				}
 			}
 		}
