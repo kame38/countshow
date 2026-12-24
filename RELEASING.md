@@ -1,8 +1,8 @@
 # Releasing countshow
 
 Keep package testing separate from publishing. A push to main runs all tests without a release.
-Check the copyright notice and set a working Debian maintainer address in
-`scripts/release.py`. The default address is a placeholder.
+Before tagging, check the copyright notice and Debian maintainer contact in
+`scripts/release.py`.
 
 ## GitHub Releases
 
@@ -22,13 +22,13 @@ git tag v0.4.0
 git push origin v0.4.0
 ~~~
 
-A release includes six archives, two Debian packages, SHA256SUMS and a Homebrew
+A release includes six archives, two Debian packages, the APT index, SHA256SUMS and a Homebrew
 formula. The workflow does not sign or notarize executables. If you add signing,
 complete it before packaging and calculating checksums.
 
 ## Build locally
 
-Use Linux with Go 1.23 or later, Python 3.9 or later and dpkg-deb.
+Use Linux with Go 1.23 or later, Python 3.9 or later and dpkg-dev.
 Start with an empty or absent dist/v0.4.0 directory.
 
 ~~~sh
@@ -65,18 +65,19 @@ Homebrew/core inclusion requires a separate submission.
 
 ## Signed APT repository
 
-After a release, download both Debian packages and SHA256SUMS from it.
-On Debian or Ubuntu, install dpkg-dev, gnupg and gzip. Set APT_URL to the
-actual HTTPS directory that will serve the files. Set SIGNING_KEY_FINGERPRINT
-to the full fingerprint of a dedicated signing key kept outside Git.
+Download both Debian packages, `Packages` and `SHA256SUMS` from the release.
+Verify the index and both packages before signing. Use GnuPG, gzip and shasum
+on macOS or Linux. Set SIGNING_KEY_FINGERPRINT to the full fingerprint of
+the dedicated signing key. Keep GNUPGHOME outside Git.
 
 ~~~sh
-(cd dist/v0.4.0 && grep '[.]deb$' SHA256SUMS | sha256sum -c -)
+export APT_URL=https://raw.githubusercontent.com/kame38/countshow/apt
+(cd dist/v0.4.0 && grep -E '([.]deb|  Packages)$' SHA256SUMS | shasum -a 256 -c -)
 scripts/apt.sh dist/v0.4.0 dist/apt-v0.4.0 "$SIGNING_KEY_FINGERPRINT" "$APT_URL"
-sha256sum dist/apt-v0.4.0/countshow.sources
+shasum -a 256 dist/apt-v0.4.0/countshow.sources
 ~~~
 
-Publish the contents of the output directory together and distribute the
+Commit the generated files together to the root of the `apt` branch and distribute the
 source file checksum through a separate trusted channel. Reuse the signing
 key for updates. The CI test uses a disposable key and a local repository.
 
@@ -93,4 +94,4 @@ sudo apt update
 sudo apt install countshow
 ~~~
 
-Move the user commands into the README only after testing the live channels.
+Check the public downloads and installation tests after each update.

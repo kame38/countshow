@@ -43,7 +43,7 @@ Version: {version}
 Architecture: {arch}
 Section: games
 Priority: optional
-Maintainer: Kohki Amemiya <144120249+kame38@users.noreply.github.com>
+Maintainer: Kohki Amemiya <amemiya.kohki@gmail.com>
 Homepage: https://github.com/kame38/countshow
 Bugs: https://github.com/kame38/countshow/issues
 Description: Terminal countdown with seasonal animations and fireworks
