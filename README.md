@@ -8,25 +8,19 @@ Count down to a special day with fireworks, snow, bats, hearts or balloons in yo
 
 ### Homebrew · macOS and Linux
 
-Add the tap once. Skip the second command if your Homebrew version lacks `brew trust`.
-
 ~~~sh
-brew tap kame38/countshow https://github.com/kame38/countshow.git
-brew trust --formula kame38/countshow/countshow
-brew install countshow
+brew install kame38/countshow/countshow
 ~~~
+
+If Homebrew asks, confirm that you trust the countshow formula.
 
 ### APT · Debian and Ubuntu
 
-With APT 2.4 or later, add the signed repository once and install countshow.
-
 ~~~sh
-curl -fsSLO https://raw.githubusercontent.com/kame38/countshow/apt/countshow.sources &&
-echo 'eb6cb01e6bd102005436106bb26a03d0bb377f4777d867c6138add9ea890df2d  countshow.sources' | sha256sum -c - &&
-sudo install -m 644 countshow.sources /etc/apt/sources.list.d/countshow.sources &&
-sudo apt update &&
-sudo apt install countshow
+curl -fsSL https://raw.githubusercontent.com/kame38/countshow/31d6e5874711886d44b4168af470eba56bce79aa/scripts/install-apt.sh | sh
 ~~~
+
+The [installer](https://github.com/kame38/countshow/blob/31d6e5874711886d44b4168af470eba56bce79aa/scripts/install-apt.sh) verifies the repository configuration, adds the signed repository and installs countshow. Requires APT 2.4+ and curl.
 
 [Windows and standalone downloads](https://github.com/kame38/countshow/releases/latest) · Intel/AMD 64-bit and ARM64
 

@@ -1,0 +1,58 @@
+name: Verify public install instructions
+on:
+  push:
+    branches: [main]
+    paths:
+      - README.md
+      - scripts/install-apt.sh
+      - Formula/countshow.rb
+      - .github/workflows/verify-install.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apt:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the installer linked in the README
+        run: |
+          url=$(awk '/^curl -fsSL .*install-apt.sh / {print $3}' README.md)
+          curl -fsSL --retry 4 "$url" -o public-install.sh
+          cmp scripts/install-apt.sh public-install.sh
+      - name: Install twice on Ubuntu as a regular user
+        run: |
+          cat public-install.sh | sh
+          cat public-install.sh | sh
+          test "$(countshow --birthday --at "$(date +%m/%d)" --plain)" = "HAPPY BIRTHDAY"
+      - name: Install on Debian as root and protect existing sources
+        run: |
+          docker run --rm -i debian:bookworm-slim sh -ec '
+            apt-get update
+            apt-get install -y --no-install-recommends ca-certificates curl
+            cat > /tmp/install.sh
+            sh /tmp/install.sh
+            countshow --version
+            source_file=/etc/apt/sources.list.d/countshow.sources
+            echo "# local change" >> "$source_file"
+            if sh /tmp/install.sh; then exit 1; fi
+            tail -1 "$source_file" | grep -Fx "# local change"
+          ' < public-install.sh
+  homebrew:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check that the new and legacy taps ship the same formula
+        run: |
+          git clone --depth 1 https://github.com/kame38/homebrew-countshow.git dedicated-tap
+          cmp Formula/countshow.rb dedicated-tap/Formula/countshow.rb
