@@ -1,0 +1,7 @@
+Origin: countshow
+Label: countshow
+Architectures: amd64 arm64
+Date: Thu, 24 Dec 2026 18:04:33 +0000
+SHA256:
+ 7b04d8435ca2edcdd5df5518f60b323870859cb9794825fd59dc6891e9b0083f             1038 Packages
+ 85c332f3fe0e05a1da73ea5039223d18e7c33b2cbdebac1e122e7d4b8624f14c              484 Packages.gz

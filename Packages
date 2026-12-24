@@ -1,0 +1,30 @@
+Package: countshow
+Version: 0.4.0
+Architecture: amd64
+Bugs: https://github.com/kame38/countshow/issues
+Maintainer: Kohki Amemiya <amemiya.kohki@gmail.com>
+Filename: ./countshow_0.4.0_amd64.deb
+Size: 768796
+MD5sum: 603fe60a1c3647656d96eb0cba9b7d98
+SHA1: 4ccaa7f42d7a81549eec21c4a24d1bd9efe540b0
+SHA256: 03972eb399b33ebae989d8f1b978ccc66f8dbb53042abd597407e71a4fb7ce67
+Section: games
+Priority: optional
+Homepage: https://github.com/kame38/countshow
+Description: Terminal countdown with seasonal animations and fireworks
+
+Package: countshow
+Version: 0.4.0
+Architecture: arm64
+Bugs: https://github.com/kame38/countshow/issues
+Maintainer: Kohki Amemiya <amemiya.kohki@gmail.com>
+Filename: ./countshow_0.4.0_arm64.deb
+Size: 690864
+MD5sum: aadfe861b1fe3861fa511f8fc122f847
+SHA1: 736aa9ea54ab9d75ae022bbbb28c4d6faee4440a
+SHA256: 4ab5c107fa324d69c016c6c2370c36799fcbf1738d76bf280a950569b6c20e00
+Section: games
+Priority: optional
+Homepage: https://github.com/kame38/countshow
+Description: Terminal countdown with seasonal animations and fireworks
+
