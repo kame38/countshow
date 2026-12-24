@@ -22,14 +22,14 @@ func TestDates(t *testing.T) {
 			t.Errorf("%s: %v %v", args, p.target, err)
 		}
 	}
-	p, err := parse([]string{"-s", "--demo"}, now, io.Discard)
+	p, err := parse([]string{"--newyear", "-s", "--in", "5s"}, now, io.Discard)
 	if err != nil || !p.silent || p.target.Sub(now) != 5*time.Second || p.greeting != "HAPPY NEW YEAR 2027" {
 		t.Fatal(p, err)
 	}
 }
 
 func TestErrors(t *testing.T) {
-	for _, args := range []string{"--newyear --christmas", "--birthday 02-30", "--in -1s", "--at=", "--at 2000-01-01T00:00:00Z", "--demo --in 5s", "--length 0 --demo", "--bad", "--demo=false"} {
+	for _, args := range []string{"--newyear --christmas", "--birthday 02-30", "--in -1s", "--at=", "--at 2000-01-01T00:00:00Z", "--at 2030-01-01T00:00:00Z --in 5s", "--length 0 --in 5s", "--bad", "--demo"} {
 		if _, err := parse(strings.Fields(args), time.Now(), io.Discard); err == nil {
 			t.Error(args)
 		}
@@ -37,7 +37,7 @@ func TestErrors(t *testing.T) {
 }
 
 func TestFrames(t *testing.T) {
-	for _, args := range []string{"--newyear", "--valentine", "--halloween", "--birthday 06-01", "--christmas", "--demo"} {
+	for _, args := range []string{"--newyear", "--valentine", "--halloween", "--birthday 06-01", "--christmas", "--in 5s"} {
 		p, err := parse(strings.Fields(args), time.Now(), io.Discard)
 		if err != nil {
 			t.Fatal(err)
@@ -125,5 +125,59 @@ func TestLiveClock(t *testing.T) {
 				t.Errorf("%s missing greeting", args)
 			}
 		}
+	}
+}
+
+func TestCountdown(t *testing.T) {
+	now := time.Date(2026, 12, 25, 1, 2, 3, 0, time.FixedZone("JST", 9*3600))
+	p, err := parse([]string{"--newyear"}, now, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		left time.Duration
+		want string
+	}{
+		{100 * 24 * time.Hour, "100:00:00:00 until NEWYEAR"},
+		{p.target.Sub(now), "06:22:57:57 until NEWYEAR"},
+		{24 * time.Hour, "01:00:00:00 until NEWYEAR"},
+		{24*time.Hour - time.Second, "23:59:59 until NEWYEAR"},
+		{11 * time.Second, "00:00:11 until NEWYEAR"},
+		{10 * time.Second, "00:00:10 until NEWYEAR"},
+		{time.Millisecond, "00:00:01 until NEWYEAR"},
+	} {
+		var c canvas
+		c.reset(79, 24)
+		c.frame(p, tc.left, 0, now)
+		frame := c.ansi(false)
+		if !strings.Contains(frame, tc.want) || strings.Contains(frame, "TARGET") || !strings.Contains(frame, "LOCAL") {
+			t.Errorf("expected %q with only the local clock: %q", tc.want, frame)
+		}
+		if strings.Contains(frame, "#") != (tc.left <= 10*time.Second) {
+			t.Errorf("unexpected large digit visibility at %s", tc.left)
+		}
+	}
+}
+
+func TestShowTarget(t *testing.T) {
+	now := time.Date(2026, 12, 31, 23, 59, 55, 0, time.FixedZone("JST", 9*3600))
+	p, err := parse([]string{"--birthday", "07-15", "--at", "2026-12-31T15:00:00Z", "--show-target"}, now, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var c canvas
+	c.reset(79, 24)
+	c.frame(p, p.target.Sub(now), 0, now)
+	frame := c.ansi(false)
+	for _, want := range []string{"00:00:05 until BIRTHDAY", "TARGET  2027-01-01 00:00:00", "LOCAL   2026-12-31  23:59:55"} {
+		if !strings.Contains(frame, want) {
+			t.Errorf("missing %q in %q", want, frame)
+		}
+	}
+	c.reset(15, 7)
+	c.frame(p, p.target.Sub(now), 0, now)
+	frame = c.ansi(false)
+	if !strings.Contains(frame, "00:00:05") || !strings.Contains(frame, "23:59:55") || strings.Contains(frame, "TARGET") {
+		t.Errorf("unexpected compact countdown: %q", frame)
 	}
 }

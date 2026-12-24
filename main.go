@@ -33,6 +33,7 @@ type plan struct {
 	event
 	target        time.Time
 	silent, plain bool
+	showTarget    bool
 	length        time.Duration
 }
 
@@ -85,7 +86,7 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 	f.BoolVar(&p.silent, "s", false, "stay silent until the event")
 	f.BoolVar(&p.plain, "plain", false, "disable terminal animation")
 	f.DurationVar(&p.length, "length", 12*time.Second, "celebration duration")
-	demo := f.Bool("demo", false, "start a five-second preview")
+	f.BoolVar(&p.showTarget, "show-target", false, "show the scheduled local date and time")
 	delay := f.Duration("in", 0, "override date with a delay (e.g. 2m30s, 0 for now)")
 	at := f.String("at", "", "override date with an RFC3339 timestamp")
 	ver := f.Bool("version", false, "print version")
@@ -125,37 +126,30 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 	override := ""
 	n := 0
 	f.Visit(func(v *flag.Flag) {
-		if v.Name == "in" || v.Name == "at" || v.Name == "demo" {
+		if v.Name == "in" || v.Name == "at" {
 			override = v.Name
 			n++
 		}
 	})
-	if override == "demo" && !*demo {
-		return p, errors.New("specify --demo without a value")
-	}
 	if n > 1 {
-		return p, errors.New("choose only one of --demo, --in or --at")
+		return p, errors.New("choose only one of --in or --at")
 	}
 	if len(chosen) == 1 {
 		p.event = chosen[0]
-	} else if *demo {
-		p.event = events[0]
 	} else if n > 0 {
 		p.event = event{name: "party", greeting: "CELEBRATE!"}
 	} else {
 		usage(out)
 		return p, flag.ErrHelp
 	}
-	switch {
-	case *demo:
-		p.target = now.Add(5 * time.Second)
-	case override == "at":
+	switch override {
+	case "at":
 		t, err := time.Parse(time.RFC3339, *at)
 		if err != nil || !t.After(now) {
 			return p, errors.New("--at needs a future timestamp with zone, e.g. 2030-01-01T00:00:00+09:00")
 		}
 		p.target = t.In(now.Location())
-	case n > 0:
+	case "in":
 		if *delay < 0 {
 			return p, errors.New("--in cannot be negative")
 		}
@@ -164,11 +158,7 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 		p.target = p.next(now)
 	}
 	if p.name == "newyear" {
-		year := p.target.Year()
-		if *demo {
-			year = now.Year() + 1
-		}
-		p.greeting += fmt.Sprintf(" %d", year)
+		p.greeting += fmt.Sprintf(" %d", p.target.Year())
 	}
 	return p, nil
 }
@@ -230,8 +220,11 @@ func run(ctx context.Context, p plan, out *os.File) {
 	}
 	defer closeScreen()
 	if !p.silent {
-		if !animate && left() > 0 {
-			fmt.Fprintf(out, "%s  %s\n", p.name, p.target.Format(time.RFC3339))
+		if d := left(); !animate && d > 0 {
+			fmt.Fprintln(out, p.countdown(secondsLeft(d)))
+			if p.showTarget {
+				fmt.Fprintln(out, p.targetLine())
+			}
 		}
 		for d := left(); d > 0; d = left() {
 			if animate {

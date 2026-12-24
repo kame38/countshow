@@ -1,22 +1,19 @@
 # Releasing countshow
 
-Replace OWNER, REPO, hosting URLs and signing fingerprints before publishing.
+Replace the hosting URLs and signing fingerprints before publishing packages.
 Check the copyright notice and set a working Debian maintainer address in
 `scripts/release.py`. The default address is a placeholder.
 
 ## GitHub Releases
 
-1. Create a GitHub repository and push the source to main. If starting with
-   the source ZIP, run `git init -b main`, `git add .` and
-   `git commit -m "Initial release"` in the extracted directory first.
+1. Push the tested changes to `main` on [kame38/countshow](https://github.com/kame38/countshow).
 2. Check the GitHub Actions results on all three operating systems. Run
-   `countshow --demo` and `countshow --christmas -s --in 3s` in a terminal
+   `countshow --in 5s` and `countshow --christmas -s --in 3s` in a terminal
    on each platform. Verify the local clock and screen restoration.
 3. Push a tag matching vMAJOR.MINOR.PATCH. The workflow reruns the tests and
    publishes a release when they pass.
 
 ~~~sh
-git remote add origin https://github.com/OWNER/REPO.git
 git push -u origin main
 # After verifying the tests
 git tag v0.3.0
@@ -37,7 +34,7 @@ go test ./...
 go vet ./...
 go build .
 python3 scripts/smoke.py ./countshow
-GITHUB_REPOSITORY=OWNER/REPO python3 scripts/release.py v0.3.0
+GITHUB_REPOSITORY=kame38/countshow python3 scripts/release.py v0.3.0
 (cd dist/v0.3.0 && sha256sum -c SHA256SUMS)
 ~~~
 
@@ -46,13 +43,13 @@ checksums and formula with the archives from the same build.
 
 ## Homebrew
 
-Create OWNER/homebrew-tap or use an existing tap. For each release, save the
+Create kame38/homebrew-tap or use an existing tap. For each release, save the
 attached countshow.rb as Formula/countshow.rb in the tap and push the change.
 Users can then install and test the package.
 
 ~~~sh
-brew install OWNER/tap/countshow
-brew test OWNER/tap/countshow
+brew install kame38/tap/countshow
+brew test kame38/tap/countshow
 ~~~
 
 Homebrew/core has a separate review process.

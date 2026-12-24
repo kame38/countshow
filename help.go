@@ -16,15 +16,15 @@ type option struct {
 
 var options = []option{
 	{"newyear", "", "Jan 1   Fireworks", "--newyear -s"},
-	{"valentine", "", "Feb 14  Floating hearts", "--valentine --demo"},
-	{"halloween", "", "Oct 31  Pumpkin and bats", "--halloween --demo"},
-	{"christmas", "", "Dec 25  Tree and snow", "--christmas --demo"},
-	{"birthday", "MM-DD", "Cake and balloons", "--birthday 07-15 --demo"},
-	{"demo", "", "Preview after 5 seconds", "--demo"},
+	{"valentine", "", "Feb 14  Floating hearts", "--valentine --in 5s"},
+	{"halloween", "", "Oct 31  Pumpkin and bats", "--halloween --in 5s"},
+	{"christmas", "", "Dec 25  Tree and snow", "--christmas --in 5s"},
+	{"birthday", "MM-DD", "Cake and balloons", "--birthday 07-15 --in 5s"},
 	{"in", "DURATION", "Delay (30s, 2m, 1h or 0 for now)", "--in 30s"},
 	{"at", "RFC3339", "Date and time including time zone", "--at 2030-01-01T00:00:00+09:00"},
+	{"show-target", "", "Show the scheduled local date and time", "--newyear --show-target"},
 	{"s", "", "Stay silent until the event", "--newyear -s"},
-	{"length", "DURATION", "Animation duration (default 12s)", "--demo --length 20s"},
+	{"length", "DURATION", "Animation duration (default 12s)", "--in 5s --length 20s"},
 	{"plain", "", "Print text without animation", "--in 30s --plain"},
 	{"help", "", "Show help or look up an option", "help birthday"},
 	{"version", "", "Print version", "--version"},
@@ -47,20 +47,20 @@ func (o option) line(w io.Writer) {
 }
 
 func usage(w io.Writer) {
-	fmt.Fprintln(w, "Try it now", "  countshow --demo")
-	fmt.Fprintln(w, "countshow [EVENT] [--demo | --in DURATION | --at RFC3339] [-s]")
+	fmt.Fprintln(w, "Try it now", "  countshow --in 5s")
+	fmt.Fprintln(w, "countshow [EVENT] [--in DURATION | --at RFC3339] [--show-target] [-s]")
 	for _, o := range options {
 		switch o.name {
 		case "newyear":
 			fmt.Fprintln(w, "\nEvents (next local midnight on the selected date)")
-		case "demo":
+		case "in":
 			fmt.Fprintln(w, "\nOverride event time (choose one)")
-		case "s":
+		case "show-target":
 			fmt.Fprintln(w, "\nOptions")
 		}
 		o.line(w)
 	}
-	fmt.Fprintln(w, "\n  countshow --newyear -s\n  countshow --birthday 07-15 --demo\n  countshow help christmas")
+	fmt.Fprintln(w, "\n  countshow --newyear -s\n  countshow --birthday 07-15 --in 5s\n  countshow help christmas")
 }
 
 func topic(w io.Writer, name string) error {

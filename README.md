@@ -5,16 +5,18 @@ bats, hearts or balloons when the clock strikes midnight.
 
 Windows, macOS and Linux on x86-64 and ARM64.
 
-![The last three seconds of the year and the first fireworks of the new year](demo.gif)
+![Preview of all five celebrations](events.gif)
 
-[Preview all five celebrations](events.gif)
+[Watch the New Year fireworks with the earlier countdown layout](demo.gif)
 
 ## Try it
 
-With Go 1.23 or later, run these commands from the source directory.
+With Go 1.23 or later, clone the repository and try the fireworks.
 
 ~~~sh
-go run . --demo
+git clone https://github.com/kame38/countshow.git
+cd countshow
+go run . --in 5s
 go install .
 ~~~
 
@@ -35,31 +37,41 @@ Each event starts at the next local midnight on its date. A February 29
 birthday waits for the next leap day. The last ten seconds use larger digits
 and the celebration lasts 12 seconds by default. Press Ctrl+C to stop.
 
+The countdown shows days, hours, minutes and seconds. The day field disappears
+when the remaining time drops below one day.
+
+~~~text
+01:00:00:00 until NEWYEAR
+23:59:59 until NEWYEAR
+~~~
+
 The **LOCAL** clock shows the current date, 24-hour time and UTC offset during
-both the countdown and the celebration. **TARGET** is the scheduled local
-date and time. The clock adapts to the terminal width. For the full display,
-use an ANSI terminal such as Windows Terminal with at least 80 columns and 24 rows.
+both the countdown and the celebration. Add `--show-target` to display the
+scheduled local date and time on a separate **TARGET** line during the countdown.
+For the full display, use an ANSI terminal with at least 80 columns and 24 rows.
 
 ## Control the timing
 
 ~~~sh
+countshow --newyear --show-target  # Show the scheduled local time
 countshow --newyear -s             # Wait silently, then show the fireworks
-countshow --christmas --demo       # Preview the tree after five seconds
-countshow --birthday 07-15 --demo  # Preview the birthday animation
+countshow --christmas --in 5s      # Preview the tree after five seconds
+countshow --birthday 07-15 --in 5s # Preview the birthday animation
 countshow --in 30s                 # Fireworks after 30 seconds
 countshow --in 0 --length 20s      # Start now and celebrate for 20 seconds
 countshow --at 2030-01-01T00:00:00+09:00
 ~~~
 
-Choose at most one of `--demo`, `--in` and `--at` to override the event date.
-A New Year demo previews next year's greeting while the clock shows real time.
-An explicit timestamp is converted to the local time zone.
+Use either `--in` for a delay or `--at` for a specific timestamp. A timestamp
+is converted to the local time zone. The New Year greeting uses the year of
+the scheduled local time.
 
 With `-s`, even the clock stays hidden until the event starts. Keep the terminal
 open. If the computer sleeps through the event, the celebration starts on resume.
 Set `NO_COLOR=1` to disable color. With `--plain`, redirected output or an
-unsupported terminal, countshow prints the scheduled time and greeting without
-animation or a live clock. In silent mode only the greeting is printed.
+unsupported terminal, countshow prints the remaining time once if the event is
+in the future, followed by the greeting when it starts. Use `--show-target`
+to include the scheduled time. Silent mode prints only the greeting.
 
 ## Help
 
@@ -83,14 +95,15 @@ See all options with countshow --help
 
 ## Install a packaged build
 
-Choose the archive matching your OS and CPU. Use amd64 for Intel or AMD
+When a [release](https://github.com/kame38/countshow/releases) is available,
+choose the archive matching your OS and CPU. Use amd64 for Intel or AMD
 and arm64 for Apple Silicon or other 64-bit ARM systems. No Go installation
 is required for packaged builds.
 
-- **Windows** — Extract the Windows ZIP and run `.\countshow.exe --demo` in
+- **Windows** — Extract the Windows ZIP and run `.\countshow.exe --in 5s` in
   PowerShell. Add the extracted directory to PATH for use from other folders.
 - **macOS and Linux** — Extract the darwin or linux tar.gz and run
-  `./countshow --demo`. The binaries are unsigned. If macOS blocks a download,
+  `./countshow --in 5s`. The binaries are unsigned. If macOS blocks a download,
   build from source using the instructions above.
 - **Debian and Ubuntu** — Run the following command in the download directory.
 

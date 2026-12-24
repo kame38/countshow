@@ -25,7 +25,7 @@ jobs:
       - if: runner.os != 'Windows'
         run: python3 scripts/smoke.py ./countshow
       - if: runner.os == 'Windows'
-        run: .\countshow.exe --demo --plain
+        run: .\countshow.exe --in 1s --plain
 
   release:
     needs: test

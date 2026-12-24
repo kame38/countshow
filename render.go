@@ -90,36 +90,57 @@ func (c *canvas) frame(p plan, remaining time.Duration, elapsed float64, now tim
 }
 
 var digits = []string{
-	"75557", "26227", "71747", "71717", "55711", "74717", "74757", "71111", "75757", "75717", "02020",
+	"75557", "26227", "71747", "71717", "55711", "74717", "74757", "71111", "75757", "75717",
+}
+
+// Round up so the countdown never reaches zero before the celebration.
+func secondsLeft(d time.Duration) int {
+	return int((d-1)/time.Second) + 1
+}
+
+func remainingTime(sec int) string {
+	clock := fmt.Sprintf("%02d:%02d:%02d", sec/3600%24, sec/60%60, sec%60)
+	if sec >= 86400 {
+		return fmt.Sprintf("%02d:%s", sec/86400, clock)
+	}
+	return clock
+}
+
+func (p plan) countdown(sec int) string {
+	return remainingTime(sec) + " until " + strings.ToUpper(p.name)
+}
+
+func (p plan) targetLine() string {
+	return p.target.Format("TARGET  2006-01-02 15:04:05")
 }
 
 func (c *canvas) count(p plan, d time.Duration) {
-	sec := int((d-1)/time.Second) + 1
-	clock := fmt.Sprintf("%02d:%02d:%02d", sec/3600%24, sec/60%60, sec%60)
-	day := ""
-	if sec >= 86400 {
-		day = fmt.Sprintf("%dd  ", sec/86400)
+	sec := secondsLeft(d)
+	label := p.countdown(sec)
+	if len(label) > c.w {
+		label = remainingTime(sec)
 	}
-	mid := c.h / 2
-	if c.h < 11 || c.w < 34 {
-		c.center(mid, day+clock, 96)
+	view := *c
+	if p.showTarget && c.w >= len(p.targetLine()) && c.h >= 3 {
+		view.h -= 2
+		c.center(view.h+1, p.targetLine(), 90)
+	}
+	if sec > 10 || view.h < 11 || view.w < 34 {
+		view.center(view.h/2, label, 96)
 		return
 	}
-	label := strings.ToUpper(p.name)
-	if sec <= 10 {
-		clock = fmt.Sprint(sec)
-		label = "GET READY"
-	}
-	sx := min(2, c.w/(4*len(clock)))
+	view.finalSeconds(label, sec, d)
+}
+
+func (c *canvas) finalSeconds(label string, sec int, d time.Duration) {
+	clock := fmt.Sprint(sec)
+	sx := min(6, c.w/(4*len(clock)))
 	sy := 1
-	if sec <= 10 {
-		sx = min(6, c.w/(4*len(clock)))
-	}
-	if c.h >= 19 && sx >= 2 {
+	if c.h >= 19 {
 		sy = 2
 	}
-	top := mid - 5*sy/2
-	c.center(top-2, "+   "+day+label+"   +", 93)
+	top := c.h/2 - 5*sy/2
+	c.center(top-2, label, 93)
 	for i, r := range clock {
 		for y, mask := range digits[r-'0'] {
 			for x := 0; x < 3; x++ {
@@ -132,13 +153,9 @@ func (c *canvas) count(p plan, d time.Duration) {
 			}
 		}
 	}
-	if sec <= 10 {
-		width := min(c.w-4, 46)
-		n := int(float64(width) * d.Seconds() / 10)
-		c.center(top+5*sy+1, strings.Repeat("=", n)+strings.Repeat(".", width-n), 93)
-	} else {
-		c.center(top+5*sy+1, p.target.Format("TARGET  2006-01-02 15:04:05"), 90)
-	}
+	width := min(c.w-4, 46)
+	n := int(float64(width) * d.Seconds() / 10)
+	c.center(top+5*sy+1, strings.Repeat("=", n)+strings.Repeat(".", width-n), 93)
 }
 
 var palette = []int{96, 93, 95, 92, 91, 94}
