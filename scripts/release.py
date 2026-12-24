@@ -43,7 +43,9 @@ Version: {version}
 Architecture: {arch}
 Section: games
 Priority: optional
-Maintainer: Kohki Amemiya <countshow@users.noreply.github.com>
+Maintainer: Kohki Amemiya <144120249+kame38@users.noreply.github.com>
+Homepage: https://github.com/kame38/countshow
+Bugs: https://github.com/kame38/countshow/issues
 Description: Terminal countdown with seasonal animations and fireworks
 """)
     subprocess.run(["dpkg-deb", "--root-owner-group", "--build", str(root),
@@ -80,6 +82,10 @@ os.umask(0o022)
 for system in ("linux", "darwin", "windows"):
     for arch in ("amd64", "arm64"):
         archive(system, arch)
+# Keep the package index with the artifacts so signing needs no Linux host.
+with (out / "Packages").open("wb") as index:
+    subprocess.run(["dpkg-scanpackages", "--multiversion", ".", "/dev/null"],
+                   cwd=out, stdout=index, check=True)
 if repo:
     checksums = {p.name: digest(p) for p in out.glob("*.tar.gz")}
     (out / "countshow.rb").write_text(formula(repo, tag, checksums))
