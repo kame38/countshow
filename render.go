@@ -1,0 +1,226 @@
+package main
+
+import (
+	"fmt"
+	"math"
+	"strings"
+	"time"
+)
+
+type cell struct {
+	ch  byte
+	ink int
+}
+type canvas struct {
+	w, h int
+	buf  []cell
+}
+
+func (c *canvas) reset(w, h int) {
+	c.w, c.h = w, h
+	if cap(c.buf) < w*h {
+		c.buf = make([]cell, w*h)
+	} else {
+		c.buf = c.buf[:w*h]
+		clear(c.buf)
+	}
+}
+func (c *canvas) put(x, y int, ch byte, ink int) {
+	if x >= 0 && y >= 0 && x < c.w && y < c.h {
+		c.buf[y*c.w+x] = cell{ch, ink}
+	}
+}
+func (c *canvas) line(x, y int, s string, ink int) {
+	for i := range s {
+		c.put(x+i, y, s[i], ink)
+	}
+}
+func (c *canvas) center(y int, s string, ink int) { c.line((c.w-len(s))/2, y, s, ink) }
+func (c *canvas) ansi(color bool) string {
+	var b strings.Builder
+	b.WriteString("\033[H")
+	ink := -1
+	for y := 0; y < c.h; y++ {
+		if y > 0 {
+			b.WriteString("\r\n")
+		}
+		row := c.buf[y*c.w : (y+1)*c.w]
+		for len(row) > 0 && row[len(row)-1].ch == 0 {
+			row = row[:len(row)-1]
+		}
+		for _, v := range row {
+			if v.ch == 0 {
+				b.WriteByte(' ')
+				continue
+			}
+			if color && ink != v.ink {
+				ink = v.ink
+				fmt.Fprintf(&b, "\033[%dm", ink)
+			}
+			b.WriteByte(v.ch)
+		}
+		b.WriteString("\033[K")
+	}
+	return b.String()
+}
+
+var digits = []string{
+	"75557", "26227", "71747", "71717", "55711", "74717", "74757", "71111", "75757", "75717", "02020",
+}
+
+func (c *canvas) count(p plan, d time.Duration) {
+	sec := int((d-1)/time.Second) + 1
+	clock := fmt.Sprintf("%02d:%02d:%02d", sec/3600%24, sec/60%60, sec%60)
+	day := ""
+	if sec >= 86400 {
+		day = fmt.Sprintf("%dd  ", sec/86400)
+	}
+	mid := c.h / 2
+	if c.h < 11 || c.w < 34 {
+		c.center(mid, day+clock, 96)
+		return
+	}
+	label := strings.ToUpper(p.name)
+	if sec <= 10 {
+		clock = fmt.Sprint(sec)
+		label = "GET READY"
+	}
+	sx := min(2, c.w/(4*len(clock)))
+	sy := 1
+	if sec <= 10 {
+		sx = min(6, c.w/(4*len(clock)))
+	}
+	if c.h >= 19 && sx >= 2 {
+		sy = 2
+	}
+	top := mid - 5*sy/2
+	c.center(top-2, "+   "+day+label+"   +", 93)
+	for i, r := range clock {
+		for y, mask := range digits[r-'0'] {
+			for x := 0; x < 3; x++ {
+				if int(mask-'0')&(4>>x) == 0 {
+					continue
+				}
+				for j := 0; j < sy; j++ {
+					c.line((c.w-(4*len(clock)-1)*sx)/2+(4*i+x)*sx, top+y*sy+j, strings.Repeat("#", sx), []int{97, 96, 96, 36, 36}[y])
+				}
+			}
+		}
+	}
+	if sec <= 10 {
+		width := min(c.w-4, 46)
+		n := int(float64(width) * d.Seconds() / 10)
+		c.center(top+5*sy+1, strings.Repeat("=", n)+strings.Repeat(".", width-n), 93)
+	} else {
+		c.center(top+5*sy+1, p.target.Format("2006-01-02 15:04:05 MST"), 90)
+	}
+}
+
+var palette = []int{96, 93, 95, 92, 91, 94}
+
+func (c *canvas) fireworks(t float64) {
+	// Launch in overlapping waves. Each trail samples the same ballistic path.
+	for k := int(t / .64); k >= 0 && k >= int(t/.64)-4; k-- {
+		age := t - float64(k)*.64
+		x := float64(c.w) * (.17 + .66*math.Mod(.5+float64(k)*.618, 1))
+		y := float64(c.h) * (.18 + .38*math.Mod(float64(k)*.43, 1))
+		ink := palette[k%len(palette)]
+		if age < .45 {
+			h := int(y + (float64(c.h)-y)*math.Pow(1-age/.45, 2))
+			c.put(int(x), h, '^', 97)
+			c.put(int(x), h+1, '|', ink)
+			c.put(int(x), h+2, ':', 90)
+			continue
+		}
+		age -= .45
+		if age > 1.95 {
+			continue
+		}
+		for i := 0; i < 42; i++ {
+			a := float64(i)*2.4 + float64(k)
+			speed := float64(min(c.h, c.w/2)) * (.19 + .055*float64(i%5))
+			for j := 2; j >= 0; j-- {
+				u := age - .045*float64(j)
+				if u < 0 || u > 1.25+.16*float64(i%5) {
+					continue
+				}
+				r := speed * (1 - math.Exp(-2*u))
+				px := int(x + 2*math.Cos(a)*r)
+				py := int(y + math.Sin(a)*r + float64(c.h)*.14*u*u)
+				ch, col := byte('.'), 90
+				if j == 0 {
+					ch = "*+o."[min(3, int(u*2.3))]
+					col = ink
+					if i%6 == 0 {
+						col = 97
+					}
+				}
+				c.put(px, py, ch, col)
+			}
+		}
+	}
+}
+
+type theme struct {
+	art    []string
+	flakes string
+	ink    int
+	up     bool
+}
+
+var themes = map[string]theme{
+	"christmas": {[]string{"      *      ", "     /o\\     ", "    /_*_\\    ", "   /o + o\\   ", "  /__o_*__\\  ", " / *  o  + \\ ", "/___________\\", "     | |     "}, "*+.", 92, false},
+	"valentine": {[]string{"  ***   ***  ", " ***** ***** ", "*************", " *********** ", "   *******   ", "     ***     ", "      *      "}, "<3", 91, true},
+	"halloween": {[]string{"       _/     ", "   .-~~~~~-.  ", "  /  ^   ^  \\ ", " (     A     )", "  \\  V-V-V  / ", "   '-.___.-'  "}, "^v^", 93, true},
+	"birthday":  {[]string{"   *  *  *   ", "   |  |  |   ", " .-~~~~~~~-. ", " |o~o~o~o~o| ", " |=========| ", " |_________| "}, "(o)", 95, true},
+}
+
+func (c *canvas) show(p plan, t float64) {
+	mid := c.h / 2
+	y := mid
+	if style, ok := themes[p.name]; ok {
+		for i := 0; i < c.w/3; i++ {
+			h := int(math.Mod(float64(i*37)+t*float64(3+i%5), float64(c.h+3)))
+			if style.up {
+				h = c.h - h
+			}
+			x := (i*47+i*i*2)%c.w + int(3*math.Sin(t+float64(i)))
+			col := palette[i%len(palette)]
+			s := style.flakes
+			switch p.name {
+			case "christmas":
+				s = s[i%3 : i%3+1]
+				col = 97
+			case "birthday":
+				c.put(x+1, h+1, '|', col)
+			case "valentine":
+				col = 91 + i%2*4
+			case "halloween":
+				col = 90
+			}
+			c.line(x, h, s, col)
+		}
+		if c.h >= len(style.art)+5 {
+			start := (c.h - len(style.art) - 3) / 2
+			y = start + len(style.art) + 1
+			for i, s := range style.art {
+				c.center(start+i, s, style.ink)
+				for j, ch := range s {
+					if ch == '*' && p.name != "valentine" {
+						c.put((c.w-len(s))/2+j, start+i, '*', palette[(int(t*4)+j)%6])
+					}
+				}
+			}
+		}
+	} else {
+		c.fireworks(t)
+	}
+	msg := p.greeting
+	if len(msg)+6 <= c.w && c.h > 4 {
+		edge := "+" + strings.Repeat("-", len(msg)+4) + "+"
+		c.center(y-1, edge, 93)
+		c.center(y+1, edge, 93)
+		msg = "|  " + msg + "  |"
+	}
+	c.center(y, msg, 97)
+}
