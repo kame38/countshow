@@ -6,15 +6,29 @@ Count down to a special day with fireworks, snow, bats, hearts or balloons in yo
 
 ## Install
 
-Install from source with Go 1.23 or later on macOS, Linux or Windows.
+### Homebrew · macOS and Linux
+
+Add the tap once. Skip the second command if your Homebrew version lacks `brew trust`.
 
 ~~~sh
-git clone https://github.com/kame38/countshow.git
-cd countshow
-go install .
+brew tap kame38/countshow https://github.com/kame38/countshow.git
+brew trust --formula kame38/countshow/countshow
+brew install countshow
 ~~~
 
-Add Go's bin directory to your PATH, or run `go run . --newyear` from the project folder.
+### APT · Debian and Ubuntu
+
+With APT 2.4 or later, add the signed repository once and install countshow.
+
+~~~sh
+curl -fsSLO https://raw.githubusercontent.com/kame38/countshow/apt/countshow.sources &&
+echo 'eb6cb01e6bd102005436106bb26a03d0bb377f4777d867c6138add9ea890df2d  countshow.sources' | sha256sum -c - &&
+sudo install -m 644 countshow.sources /etc/apt/sources.list.d/countshow.sources &&
+sudo apt update &&
+sudo apt install countshow
+~~~
+
+[Windows and standalone downloads](https://github.com/kame38/countshow/releases/latest) · Intel/AMD 64-bit and ARM64
 
 ## Try it
 
@@ -27,7 +41,7 @@ countshow --valentine
 countshow --help
 ~~~
 
-Birthdays require `--at MM/DD` with an optional local time such as `2:41`, `02:41` or `14:30:15`.
+Birthdays use `--at MM/DD` and an optional local time such as `2:41` or `14:30:15`.
 The default is midnight. If today's event time has passed, the celebration starts immediately.
 
 In a local macOS terminal, `-s` returns the prompt and opens a small animation

@@ -22,8 +22,8 @@ git tag v0.4.0
 git push origin v0.4.0
 ~~~
 
-A release includes six archives, two Debian packages, the APT index, SHA256SUMS and a Homebrew
-formula. The workflow does not sign or notarize executables. If you add signing,
+A release includes six archives, two Debian packages, the APT index, SHA256SUMS
+and a Homebrew formula. The workflow does not sign or notarize executables. If you add signing,
 complete it before packaging and calculating checksums.
 
 ## Build locally
@@ -77,9 +77,15 @@ scripts/apt.sh dist/v0.4.0 dist/apt-v0.4.0 "$SIGNING_KEY_FINGERPRINT" "$APT_URL"
 shasum -a 256 dist/apt-v0.4.0/countshow.sources
 ~~~
 
-Commit the generated files together to the root of the `apt` branch and distribute the
-source file checksum through a separate trusted channel. Reuse the signing
-key for updates. The CI test uses a disposable key and a local repository.
+Commit the generated files together to the root of the `apt` branch. Keep its
+installation workflow and retain previous package files during updates.
+The workflow tests public installs on Debian and Ubuntu for amd64 and arm64.
+
+Reuse the signing key for updates. Its public fingerprint is
+`357B 5937 F5C4 5B67 0008  93C1 0CB2 B3C1 C5A5 9959`.
+If the source file changes, update the checksum in the README and distribute
+it through a separate trusted channel. The pre-release CI test uses a
+disposable key and a local repository.
 
 For APT 2.4 or later, replace APT_URL with the published URL and verify the
 checksum before installing the source file. Its embedded key is scoped to
