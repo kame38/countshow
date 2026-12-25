@@ -1,6 +1,6 @@
 # countshow
 
-Count down to a special day with fireworks, snow, bats, hearts or balloons in your terminal.
+Count down to special days with animated ASCII art in your terminal.
 
 [![New Year fireworks and a birthday countdown with simulated times](demo.gif)](https://github.com/kame38/countshow/raw/refs/heads/main/demo.mp4)
 
@@ -36,12 +36,24 @@ countshow --help
 ~~~
 
 Birthdays use `--at MM/DD` and an optional local time such as `2:41` or `14:30:15`.
-Development builds also accept single-digit months such as `7/15`.
 The default is midnight. If today's event time has passed, the celebration starts immediately.
 
 In a local macOS terminal, `-s` returns the prompt and opens a small animation
 window at the scheduled time. Use the printed cancellation command to stop it
 before then. The schedule lasts until logout. Elsewhere, `-s` waits silently
 in the foreground.
+
+## Monthly events (development build)
+
+The development build adds `--sakura`, `--earthday`, `--koinobori`, `--oceans`,
+`--tanabata`, `--catday`, `--pirate` and `--origami`. It also accepts birthdays like `7/15`.
+
+Preview the cherry blossoms now with Go 1.23+ from the project directory on macOS or Linux.
+
+~~~sh
+go build .
+./countshow --help
+./countshow --sakura --at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+~~~
 
 [MIT License](LICENSE) · [Third-party notices](THIRD_PARTY_LICENSE)

@@ -19,16 +19,24 @@ var version = "dev"
 const workerStart = "COUNTSHOW_POPUP_START"
 
 type event struct {
-	name, greeting string
-	month          time.Month
-	day            int
+	name, greeting, description string
+	month                       time.Month
+	day                         int
 }
 
 var events = []event{
-	{"newyear", "HAPPY NEW YEAR", 1, 1},
-	{"valentine", "HAPPY VALENTINE'S DAY", 2, 14},
-	{"halloween", "HAPPY HALLOWEEN", 10, 31},
-	{"christmas", "MERRY CHRISTMAS", 12, 25},
+	{"newyear", "HAPPY NEW YEAR", "Fireworks", time.January, 1},
+	{"valentine", "HAPPY VALENTINE'S DAY", "Floating hearts", time.February, 14},
+	{"sakura", "HAPPY SAKURA DAY", "Cherry blossoms and drifting petals", time.March, 27},
+	{"earthday", "HAPPY EARTH DAY", "Spinning globe and orbiting moon", time.April, 22},
+	{"koinobori", "HAPPY CHILDREN'S DAY", "Children's Day carp streamers", time.May, 5},
+	{"oceans", "HAPPY WORLD OCEANS DAY", "Whale and swimming fish", time.June, 8},
+	{"tanabata", "HAPPY TANABATA", "Shooting stars and paper wishes", time.July, 7},
+	{"catday", "HAPPY CAT DAY", "Blinking cat and a ball of yarn", time.August, 8},
+	{"pirate", "AHOY, MATEY!", "Pirate ship on rolling waves", time.September, 19},
+	{"halloween", "HAPPY HALLOWEEN", "Pumpkin and bats", time.October, 31},
+	{"origami", "HAPPY ORIGAMI DAY", "Paper crane and gliding planes", time.November, 11},
+	{"christmas", "MERRY CHRISTMAS", "Tree and snow", time.December, 25},
 }
 
 type plan struct {

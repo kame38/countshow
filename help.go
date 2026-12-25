@@ -14,11 +14,20 @@ type option struct {
 	name, value, description, example string
 }
 
-var options = []option{
-	{"newyear", "", "Jan 1   Fireworks", "--newyear -s"},
-	{"valentine", "", "Feb 14  Floating hearts", "--valentine"},
-	{"halloween", "", "Oct 31  Pumpkin and bats", "--halloween"},
-	{"christmas", "", "Dec 25  Tree and snow", "--christmas"},
+func eventOptions() []option {
+	var result []option
+	for _, e := range events {
+		description := fmt.Sprintf("%s %-3d %s", e.month.String()[:3], e.day, e.description)
+		example := "--" + e.name
+		if e.name == "newyear" {
+			example += " -s"
+		}
+		result = append(result, option{name: e.name, description: description, example: example})
+	}
+	return result
+}
+
+var options = append(eventOptions(), []option{
 	{"birthday", "", "Cake and balloons (requires --at M/DD)", "--birthday --at 07/15 10:00"},
 	{"at", "DATE", "Birthday M/DD [H:MM[:SS]] or an RFC3339 timestamp", "--at 2030-01-01T00:00:00+09:00"},
 	{"show-target", "", "Show the scheduled local date and time", "--newyear --show-target"},
@@ -28,7 +37,7 @@ var options = []option{
 	{"help", "", "Show help or look up an option", "help birthday"},
 	{"version", "", "Print version", "--version"},
 	{"license", "", "Print MIT license", "--license"},
-}
+}...)
 
 func (o option) flag() string {
 	if o.name == "s" {

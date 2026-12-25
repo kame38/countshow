@@ -14,6 +14,9 @@ func TestDates(t *testing.T) {
 	now := time.Date(2026, 12, 31, 23, 59, 59, 0, zone)
 	for args, want := range map[string]string{
 		"--newyear": "2027-01-01", "--christmas": "2027-12-25", "--halloween": "2027-10-31",
+		"--sakura": "2027-03-27", "--earthday": "2027-04-22", "--koinobori": "2027-05-05",
+		"--oceans": "2027-06-08", "--tanabata": "2027-07-07", "--catday": "2027-08-08",
+		"--pirate": "2027-09-19", "--origami": "2027-11-11",
 		"--valentine": "2027-02-14", "--birthday --at 02/29": "2028-02-29", "--birthday --at 12/31": "2026-12-31",
 		"--at 2026-12-31T15:00:00Z": "2027-01-01",
 	} {
@@ -36,8 +39,40 @@ func TestErrors(t *testing.T) {
 	}
 }
 
+func eventCommands(extra ...string) []string {
+	for _, e := range events {
+		extra = append(extra, "--"+e.name)
+	}
+	return extra
+}
+
+func TestMonthlyEvents(t *testing.T) {
+	zone := time.FixedZone("JST", 9*3600)
+	covered := map[time.Month]bool{}
+	for _, e := range events {
+		covered[e.month] = true
+		midnight := time.Date(2027, e.month, e.day, 0, 0, 0, 0, zone)
+		for _, elapsed := range []time.Duration{-time.Second, 0, 24*time.Hour - time.Second, 24 * time.Hour} {
+			now := midnight.Add(elapsed)
+			want := midnight
+			if elapsed >= 24*time.Hour {
+				want = midnight.AddDate(1, 0, 0)
+			}
+			p, err := parse([]string{"--" + e.name, "-s"}, now, io.Discard)
+			if err != nil || !p.silent || p.name != e.name || !p.target.Equal(want) {
+				t.Errorf("%s at %v: got %v, %v, want %v", e.name, now, p.target, err, want)
+			}
+		}
+	}
+	for m := time.January; m <= time.December; m++ {
+		if !covered[m] {
+			t.Errorf("no event in %s", m)
+		}
+	}
+}
+
 func TestFrames(t *testing.T) {
-	for _, args := range []string{"--newyear", "--valentine", "--halloween", "--birthday --at 06/01", "--christmas", "--at 2026-01-01T00:00:00Z"} {
+	for _, args := range eventCommands("--birthday --at 06/01", "--at 2026-01-01T00:00:00Z") {
 		p, err := parse(strings.Fields(args), time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC), io.Discard)
 		if err != nil {
 			t.Fatal(err)
@@ -80,6 +115,14 @@ func TestSilentCancel(t *testing.T) {
 func TestEventAnimations(t *testing.T) {
 	for args, motifs := range map[string][]string{
 		"--newyear":             {"^", "|"},
+		"--sakura":              {"-**-", "___/   \\___"},
+		"--earthday":            {".----.", "(o)", "#", "~"},
+		"--koinobori":           {"-<O|", ")))><"},
+		"--oceans":              {"(___,", "><o>"},
+		"--tanabata":            {"<*>", "[=]", "[~]"},
+		"--catday":              {"/\\___/\\", ")-o-(", "~--"},
+		"--pirate":              {"|~~X>", "o___o___o", "~~~"},
+		"--origami":             {"<__/\\", "-|>"},
 		"--christmas":           {"| |", "/o + o", "*"},
 		"--halloween":           {"V-V-V", "^v^"},
 		"--valentine":           {"*************", "<3"},
@@ -108,7 +151,7 @@ func TestEventAnimations(t *testing.T) {
 
 func TestLiveClock(t *testing.T) {
 	now := time.Date(2026, 12, 31, 23, 59, 59, 0, time.FixedZone("JST", 9*3600))
-	for _, args := range []string{"--newyear", "--christmas", "--birthday --at 07/15", "--valentine", "--halloween"} {
+	for _, args := range eventCommands("--birthday --at 07/15") {
 		p, err := parse(strings.Fields(args), now, io.Discard)
 		if err != nil {
 			t.Fatal(err)
@@ -327,7 +370,7 @@ func TestTimestampUsesLocalDay(t *testing.T) {
 
 func TestFinalSeconds(t *testing.T) {
 	now := time.Date(2026, 12, 31, 23, 59, 49, 0, time.UTC)
-	for _, args := range []string{"--newyear", "--birthday --at 01/01", "--christmas", "--valentine", "--halloween", "--at 2027-01-01T00:00:00Z"} {
+	for _, args := range eventCommands("--birthday --at 01/01", "--at 2027-01-01T00:00:00Z") {
 		p, err := parse(strings.Fields(args), now, io.Discard)
 		if err != nil {
 			t.Fatal(err)

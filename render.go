@@ -373,6 +373,13 @@ func (c *canvas) show(p plan, t float64) {
 				}
 			}
 		}
+	} else if draw, ok := seasonalScenes[p.name]; ok {
+		// Leave eight rows for the illustration and one above the greeting.
+		top := (c.h - 12) / 2
+		if c.h >= 12 {
+			y = top + 10
+		}
+		draw(c, top, t)
 	} else {
 		c.fireworks(t)
 	}
