@@ -46,7 +46,7 @@ func TestEventBoundaries(t *testing.T) {
 
 func TestScheduledEventOverrides(t *testing.T) {
 	now := time.Date(2061, 7, 29, 12, 0, 0, 0, time.UTC)
-	for _, flag := range []string{"--halley", "--thanksgiving", "--lunarnewyear", "--404", "--pi", "--earthday"} {
+	for _, flag := range []string{"--halley", "--unix", "--thanksgiving", "--lunarnewyear", "--404", "--pi", "--earthday"} {
 		p, err := parse([]string{flag, "--at", now.Format(time.RFC3339)}, now, io.Discard)
 		if err != nil || !p.target.Equal(now) || p.name != flag[2:] {
 			t.Errorf("%s ignored --at: %v %v", flag, p.target, err)

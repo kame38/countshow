@@ -12,7 +12,7 @@ type event struct {
 }
 
 var events = []event{
-	{"newyear", "HAPPY NEW YEAR", "Fireworks", annual(time.January, 1)},
+	{"newyear", "HAPPY NEW YEAR", "Fireworks with special milestone years", annual(time.January, 1)},
 	{"lunarnewyear", "HAPPY LUNAR NEW YEAR", "Red lanterns and fireworks", schedule{"Jan/Feb", lunarNewYear}},
 	{"valentine", "HAPPY VALENTINE'S DAY", "Floating hearts", annual(time.February, 14)},
 	{"pi", "HAPPY PI DAY", "Scrolling digits of pi (also --piday)", annual(time.March, 14)},
@@ -22,6 +22,7 @@ var events = []event{
 	{"halloween", "HAPPY HALLOWEEN", "Pumpkin and bats", annual(time.October, 31)},
 	{"thanksgiving", "HAPPY THANKSGIVING", "US Thanksgiving, fourth Thursday", schedule{"Nov", thanksgiving}},
 	{"christmas", "MERRY CHRISTMAS", "Tree and snow", annual(time.December, 25)},
+	{"unix", "2 BILLION UNIX SECONDS", "Unix time reaches 2 billion seconds", schedule{"May 18 2033 UTC", unixMilestone}},
 	{"halley", "HALLEY'S COMET", "Predicted perihelion date", schedule{"Jul 28 2061", halley}},
 }
 
@@ -95,6 +96,18 @@ func halley(now time.Time) (time.Time, error) {
 	t := time.Date(2061, time.July, 28, 0, 0, 0, 0, now.Location())
 	if !todayOrLater(t, now) {
 		return time.Time{}, errors.New("the predicted return of Halley's comet on July 28, 2061 has passed")
+	}
+	return t, nil
+}
+
+// The Unix milestone is one instant worldwide. Use local time only for display
+// and for the same-day replay rule shared by all events.
+const unixSeconds = 2_000_000_000
+
+func unixMilestone(now time.Time) (time.Time, error) {
+	t := time.Unix(unixSeconds, 0).In(now.Location())
+	if !todayOrLater(t, now) {
+		return time.Time{}, errors.New("the 2 billion Unix seconds milestone has passed")
 	}
 	return t, nil
 }

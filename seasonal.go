@@ -5,6 +5,7 @@ import "math"
 // Each scene has a central illustration and can use the surrounding sky or sea.
 // The shared renderer adds the greeting and live clock after the scene.
 var seasonalScenes = map[string]func(*canvas, int, float64){
+	"unix":         (*canvas).unixClock,
 	"lunarnewyear": (*canvas).lunarNewYear,
 	"pi":           (*canvas).piDay,
 	"404":          (*canvas).notFound,

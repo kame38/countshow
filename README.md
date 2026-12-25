@@ -46,7 +46,10 @@ in the foreground.
 ## Development build
 
 Try `--lunarnewyear`, `--pi`, `--404`, `--earthday`, `--tanabata`,
-`--thanksgiving` or `--halley`. Birthdays also accept `7/15`.
+`--thanksgiving`, `--unix` or `--halley`. Birthdays also accept `7/15`.
+
+`--newyear` adds special displays for years divisible by 10, 100 or 1,000.
+`--unix` counts down to 2,000,000,000 Unix seconds (May 18, 2033 at 03:33:20 UTC).
 
 Lunar New Year follows the [Chinese calendar](https://www.hko.gov.hk/en/gts/time/conversion.htm) through 2100.
 Thanksgiving follows the US calendar. Halley counts down to local midnight on

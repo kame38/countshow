@@ -91,6 +91,7 @@ func TestSilentCancel(t *testing.T) {
 func TestEventAnimations(t *testing.T) {
 	for args, motifs := range map[string][]string{
 		"--newyear":             {"^", "|"},
+		"--unix":                {"$ date +%s", "0x77359400", "###"},
 		"--lunarnewyear":        {"[=====]", "(=)"},
 		"--pi":                  {"################", "1415926535"},
 		"--404":                 {"######", "> G"},

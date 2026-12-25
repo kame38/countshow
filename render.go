@@ -244,15 +244,23 @@ func (c *canvas) finalSeconds(sec, captionY int) {
 	if c.h >= 19 {
 		sy = 2
 	}
-	top := captionY - 5*sy - 2
-	for i, r := range clock {
+	c.blockDigits(clock, captionY-5*sy-2, sx, sy, [5]int{97, 96, 96, 36, 36})
+}
+
+func (c *canvas) blockDigits(number string, top, sx, sy int, inks [5]int) {
+	block := strings.Repeat("#", sx)
+	left := (c.w - (4*len(number)-1)*sx) / 2
+	for i, r := range number {
+		if r == ' ' {
+			continue
+		}
 		for y, mask := range digits[r-'0'] {
 			for x := 0; x < 3; x++ {
 				if int(mask-'0')&(4>>x) == 0 {
 					continue
 				}
 				for j := 0; j < sy; j++ {
-					c.line((c.w-(4*len(clock)-1)*sx)/2+(4*i+x)*sx, top+y*sy+j, strings.Repeat("#", sx), []int{97, 96, 96, 36, 36}[y])
+					c.line(left+(4*i+x)*sx, top+y*sy+j, block, inks[y])
 				}
 			}
 		}
@@ -262,12 +270,19 @@ func (c *canvas) finalSeconds(sec, captionY int) {
 var palette = []int{96, 93, 95, 92, 91, 94}
 
 func (c *canvas) fireworks(t float64) {
+	c.fireworkWaves(t, .64, palette)
+}
+
+func (c *canvas) fireworkWaves(t, interval float64, colors []int) {
 	// Launch in overlapping waves. Each trail samples the same ballistic path.
-	for k := int(t / .64); k >= 0 && k >= int(t/.64)-4; k-- {
-		age := t - float64(k)*.64
+	for k := int(t / interval); k >= 0; k-- {
+		age := t - float64(k)*interval
+		if age > 2.4 {
+			break
+		}
 		x := float64(c.w) * (.17 + .66*math.Mod(.5+float64(k)*.618, 1))
 		y := float64(c.h) * (.18 + .38*math.Mod(float64(k)*.43, 1))
-		ink := palette[k%len(palette)]
+		ink := colors[k%len(colors)]
 		if age < .45 {
 			h := int(y + (float64(c.h)-y)*math.Pow(1-age/.45, 2))
 			c.put(int(x), h, '^', 97)
@@ -276,9 +291,6 @@ func (c *canvas) fireworks(t float64) {
 			continue
 		}
 		age -= .45
-		if age > 1.95 {
-			continue
-		}
 		for i := 0; i < 42; i++ {
 			a := float64(i)*2.4 + float64(k)
 			speed := float64(min(c.h, c.w/2)) * (.19 + .055*float64(i%5))
@@ -373,6 +385,8 @@ func (c *canvas) show(p plan, t float64) {
 				}
 			}
 		}
+	} else if p.name == "newyear" && p.target.Year()%10 == 0 {
+		y = c.milestoneYear(p.target.Year(), t)
 	} else if draw, ok := seasonalScenes[p.name]; ok {
 		// Leave eight rows for the illustration and one above the greeting.
 		top := (c.h - 12) / 2

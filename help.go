@@ -87,6 +87,10 @@ func topic(w io.Writer, name string) error {
 				return nil
 			}
 			switch name {
+			case "newyear":
+				fmt.Fprintln(w, "  Milestone years feature extra fireworks (2030), golden meteors (2100) or a galaxy (3000).")
+			case "unix":
+				fmt.Fprintln(w, "  May 18, 2033 at 03:33:20 UTC worldwide. Use --show-target for local time.")
 			case "halley":
 				fmt.Fprintln(w, "  One-time event at local midnight on July 28, 2061. The date is an estimate.")
 			case "lunarnewyear":
