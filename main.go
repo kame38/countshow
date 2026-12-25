@@ -18,47 +18,12 @@ var version = "dev"
 
 const workerStart = "COUNTSHOW_POPUP_START"
 
-type event struct {
-	name, greeting, description string
-	month                       time.Month
-	day                         int
-}
-
-var events = []event{
-	{"newyear", "HAPPY NEW YEAR", "Fireworks", time.January, 1},
-	{"valentine", "HAPPY VALENTINE'S DAY", "Floating hearts", time.February, 14},
-	{"sakura", "HAPPY SAKURA DAY", "Cherry blossoms and drifting petals", time.March, 27},
-	{"earthday", "HAPPY EARTH DAY", "Spinning globe and orbiting moon", time.April, 22},
-	{"koinobori", "HAPPY CHILDREN'S DAY", "Children's Day carp streamers", time.May, 5},
-	{"oceans", "HAPPY WORLD OCEANS DAY", "Whale and swimming fish", time.June, 8},
-	{"tanabata", "HAPPY TANABATA", "Shooting stars and paper wishes", time.July, 7},
-	{"catday", "HAPPY CAT DAY", "Blinking cat and a ball of yarn", time.August, 8},
-	{"pirate", "AHOY, MATEY!", "Pirate ship on rolling waves", time.September, 19},
-	{"halloween", "HAPPY HALLOWEEN", "Pumpkin and bats", time.October, 31},
-	{"origami", "HAPPY ORIGAMI DAY", "Paper crane and gliding planes", time.November, 11},
-	{"christmas", "MERRY CHRISTMAS", "Tree and snow", time.December, 25},
-}
-
 type plan struct {
 	event
 	target        time.Time
 	silent, plain bool
 	showTarget    bool
 	length        time.Duration
-}
-
-// A scheduled time stays valid through the end of its local calendar day.
-func todayOrLater(t, now time.Time) bool {
-	return t.After(now) || (t.Year() == now.Year() && t.YearDay() == now.YearDay())
-}
-
-func (e event) next(now time.Time, hour, minute, second int) time.Time {
-	for y := now.Year(); ; y++ {
-		t := time.Date(y, e.month, e.day, hour, minute, second, 0, now.Location())
-		if t.Month() == e.month && t.Day() == e.day && todayOrLater(t, now) {
-			return t
-		}
-	}
 }
 
 const birthdayUsage = "--birthday requires --at M/DD [H:MM[:SS]]. Try countshow --birthday --at 07/15 9:30"
@@ -95,8 +60,7 @@ func birthdayTarget(value string, now time.Time) (time.Time, error) {
 		if err != nil {
 			break
 		}
-		e := event{month: t.Month(), day: t.Day()}
-		target := e.next(now, t.Hour(), t.Minute(), t.Second())
+		target := nextLocalDate(now, t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second())
 		if target.Format(layout) != value {
 			return time.Time{}, errors.New("the requested birthday time does not exist in the local time zone")
 		}
@@ -126,13 +90,17 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 	}
 	var chosen []event
 	for _, e := range events {
-		f.BoolFunc(e.name, fmt.Sprintf("%02d-%02d  %s", e.month, e.day, e.greeting), func(v string) error {
+		choose := func(v string) error {
 			if v != "true" {
 				return errors.New("specify event without a value")
 			}
 			chosen = append(chosen, e)
 			return nil
-		})
+		}
+		f.BoolFunc(e.name, e.description, choose)
+		if e.name == "pi" {
+			f.BoolFunc("piday", e.description, choose)
+		}
 	}
 	f.BoolFunc("birthday", "cake and balloons (requires --at)", func(v string) error {
 		if v != "true" {
@@ -218,7 +186,11 @@ func parse(args []string, now time.Time, out io.Writer) (plan, error) {
 			return p, errors.New("--at must be today or later in local time")
 		}
 	default:
-		p.target = p.next(now, 0, 0, 0)
+		target, err := p.when.next(now)
+		if err != nil {
+			return p, err
+		}
+		p.target = target
 	}
 	if p.name == "newyear" {
 		p.greeting += fmt.Sprintf(" %d", p.target.Year())

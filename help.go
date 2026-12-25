@@ -17,7 +17,7 @@ type option struct {
 func eventOptions() []option {
 	var result []option
 	for _, e := range events {
-		description := fmt.Sprintf("%s %-3d %s", e.month.String()[:3], e.day, e.description)
+		description := fmt.Sprintf("%-7s %s", e.when.label, e.description)
 		example := "--" + e.name
 		if e.name == "newyear" {
 			example += " -s"
@@ -73,6 +73,9 @@ func usage(w io.Writer) {
 }
 
 func topic(w io.Writer, name string) error {
+	if name == "piday" {
+		name = "pi"
+	}
 	for _, o := range options {
 		if name == o.name {
 			o.line(w)
@@ -83,7 +86,12 @@ func topic(w io.Writer, name string) error {
 				fmt.Fprintln(w, "  countshow --birthday --at 7/15 9:30:15")
 				return nil
 			}
-			if name == "s" {
+			switch name {
+			case "halley":
+				fmt.Fprintln(w, "  One-time event at local midnight on July 28, 2061. The date is an estimate.")
+			case "lunarnewyear":
+				fmt.Fprintln(w, "  Uses the Chinese calendar at local midnight. Dates available for 2000-2100.")
+			case "s":
 				fmt.Fprintln(w, "  On macOS, use the printed command to cancel before the event.")
 				fmt.Fprintln(w, "  Plain output, SSH and redirected streams keep the wait in the foreground.")
 			}

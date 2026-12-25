@@ -43,17 +43,21 @@ window at the scheduled time. Use the printed cancellation command to stop it
 before then. The schedule lasts until logout. Elsewhere, `-s` waits silently
 in the foreground.
 
-## Monthly events (development build)
+## Development build
 
-The development build adds `--sakura`, `--earthday`, `--koinobori`, `--oceans`,
-`--tanabata`, `--catday`, `--pirate` and `--origami`. It also accepts birthdays like `7/15`.
+Try `--lunarnewyear`, `--chopin`, `--pi`, `--404`, `--earthday`, `--oceans`,
+`--tanabata`, `--thanksgiving` or `--halley`. Birthdays also accept `7/15`.
 
-Preview the cherry blossoms now with Go 1.23+ from the project directory on macOS or Linux.
+Lunar New Year follows the [Chinese calendar](https://www.hko.gov.hk/en/gts/time/conversion.htm) through 2100.
+Thanksgiving follows the US calendar. Halley counts down to local midnight on
+July 28, 2061, the predicted date of perihelion.
+
+Preview an animation now on macOS or Linux with Go 1.23+.
 
 ~~~sh
 go build .
 ./countshow --help
-./countshow --sakura --at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+./countshow --halley --at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ~~~
 
 [MIT License](LICENSE) · [Third-party notices](THIRD_PARTY_LICENSE)

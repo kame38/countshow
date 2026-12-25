@@ -12,6 +12,8 @@ func TestHelp(t *testing.T) {
 	for args, want := range map[string]string{
 		"": "Try it now", "help": "--newyear", "-h": "--help", "--help": "--birthday",
 		"help birthday": "countshow --birthday --at 07/15 10:00", "help --at": "RFC3339",
+		"help piday": "--pi", "help halley": "2061", "help lunarnewyear": "2100",
+		"help thanksgiving": "fourth Thursday", "help 404": "--404",
 		"help show-target": "countshow --newyear --show-target",
 		"--license":        licenseText,
 	} {
