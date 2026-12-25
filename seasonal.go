@@ -6,11 +6,9 @@ import "math"
 // The shared renderer adds the greeting and live clock after the scene.
 var seasonalScenes = map[string]func(*canvas, int, float64){
 	"lunarnewyear": (*canvas).lunarNewYear,
-	"chopin":       (*canvas).chopin,
 	"pi":           (*canvas).piDay,
 	"404":          (*canvas).notFound,
 	"earthday":     (*canvas).earthDay,
-	"oceans":       (*canvas).oceans,
 	"tanabata":     (*canvas).tanabata,
 	"thanksgiving": (*canvas).thanksgiving,
 	"halley":       (*canvas).halley,
@@ -57,40 +55,6 @@ func (c *canvas) earthDay(top int, t float64) {
 	c.center(top+7, "     '----'     ", 96)
 	a := t * 1.3
 	c.line(c.w/2+int(14*math.Cos(a))-1, top+3+int(5*math.Sin(a)), "(o)", 97)
-}
-
-func (c *canvas) oceans(top int, t float64) {
-	for i := 0; i < c.w/6; i++ {
-		x := wrap(t*float64(5+i%4)+float64(i*31), c.w+5) - 5
-		y := (i*7)%c.h + int(math.Round(math.Sin(t*2+float64(i))))
-		if i%2 == 0 {
-			c.line(x, y, "><o>", 93)
-		} else {
-			c.line(c.w-4-x, y, "<o><", 95)
-		}
-	}
-	for i := 0; i < c.w/4; i++ {
-		c.put(i*23%c.w, c.h-1-wrap(float64(i*13)+t*3, c.h), ".oO"[i%3], 96)
-	}
-	for i, row := range []string{
-		`      .--------.       `,
-		`    .'          \  \_/ `,
-		`   /  o          \_/ / `,
-		`  (___,             /  `,
-		`   '---------------'   `,
-	} {
-		c.center(top+3+i, row, 96)
-	}
-	// Stagger two arcs of droplets from the blowhole.
-	for i := 0; i < 6; i++ {
-		age := math.Mod(t+float64(i)/8, 1.7)
-		if age > 1 {
-			continue
-		}
-		for _, dir := range []int{-1, 1} {
-			c.put(c.w/2-2+dir*int(5*age), top+2-int(math.Round(12*age*(1-age))), '.', 97)
-		}
-	}
 }
 
 func (c *canvas) tanabata(top int, t float64) {
@@ -152,35 +116,6 @@ func (c *canvas) lunarNewYear(top int, t float64) {
 		c.line(x, top+i, row, ink)
 	}
 	c.put(x+8, top+4, "*+o+"[wrap(t*4, 4)], 93)
-}
-
-func (c *canvas) chopin(top int, t float64) {
-	// Decorative notes drift independently of the keyboard.
-	for i := 0; i < c.w/5; i++ {
-		x := wrap(.618*float64(c.w*i)+2*(1+math.Sin(t+float64(i))), c.w+3) - 3
-		y := c.h - wrap(t*float64(2+i%3)+float64(11*i), c.h+3)
-		ink := []int{95, 96, 93}[i%3]
-		c.line(x, y-1, " |~", ink)
-		c.line(x, y, "o|", ink)
-	}
-	for i, row := range []string{
-		`    .----------.         `,
-		`    |           '----.   `,
-		`    |     CHOPIN      \  `,
-		`  .-'-----------------'. `,
-		`  | |#|#| |#|#|#| |#|#|| `,
-		`  |_|_|_|_|_|_|_|_|_|_|| `,
-		`    ||     |_|      ||   `,
-		`    ||              ||   `,
-	} {
-		ink := 97
-		if i == 2 {
-			ink = 93
-		}
-		c.center(top+i, row, ink)
-	}
-	// Sweep a soft highlight across the polished case.
-	c.put((c.w-25)/2+5+wrap(t*5, 16), top+3, '*', 93)
 }
 
 const piDigits = "3.1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170679"

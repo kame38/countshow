@@ -14,9 +14,9 @@ func TestDates(t *testing.T) {
 	now := time.Date(2026, 12, 31, 23, 59, 59, 0, zone)
 	for args, want := range map[string]string{
 		"--newyear": "2027-01-01", "--christmas": "2027-12-25", "--halloween": "2027-10-31",
-		"--lunarnewyear": "2027-02-06", "--chopin": "2027-03-01", "--pi": "2027-03-14",
+		"--lunarnewyear": "2027-02-06", "--pi": "2027-03-14",
 		"--piday": "2027-03-14", "--404": "2027-04-04", "--earthday": "2027-04-22",
-		"--oceans": "2027-06-08", "--tanabata": "2027-07-07", "--thanksgiving": "2027-11-25",
+		"--tanabata": "2027-07-07", "--thanksgiving": "2027-11-25",
 		"--halley":    "2061-07-28",
 		"--valentine": "2027-02-14", "--birthday --at 02/29": "2028-02-29", "--birthday --at 12/31": "2026-12-31",
 		"--at 2026-12-31T15:00:00Z": "2027-01-01",
@@ -92,11 +92,9 @@ func TestEventAnimations(t *testing.T) {
 	for args, motifs := range map[string][]string{
 		"--newyear":             {"^", "|"},
 		"--lunarnewyear":        {"[=====]", "(=)"},
-		"--chopin":              {"CHOPIN", "|#|#", "o|"},
 		"--pi":                  {"################", "1415926535"},
 		"--404":                 {"######", "> G"},
 		"--earthday":            {".----.", "(o)", "#", "~"},
-		"--oceans":              {"(___,", "><o>"},
 		"--tanabata":            {"<*>", "[=]", "[~]"},
 		"--thanksgiving":        {"(_______)", "_/   \\"},
 		"--halley":              {"-(@)"},

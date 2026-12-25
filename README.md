@@ -45,8 +45,8 @@ in the foreground.
 
 ## Development build
 
-Try `--lunarnewyear`, `--chopin`, `--pi`, `--404`, `--earthday`, `--oceans`,
-`--tanabata`, `--thanksgiving` or `--halley`. Birthdays also accept `7/15`.
+Try `--lunarnewyear`, `--pi`, `--404`, `--earthday`, `--tanabata`,
+`--thanksgiving` or `--halley`. Birthdays also accept `7/15`.
 
 Lunar New Year follows the [Chinese calendar](https://www.hko.gov.hk/en/gts/time/conversion.htm) through 2100.
 Thanksgiving follows the US calendar. Halley counts down to local midnight on
