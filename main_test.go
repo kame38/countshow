@@ -225,6 +225,10 @@ func TestBirthdaySchedule(t *testing.T) {
 		"--birthday --at 12/25 2:41:30 --show-target": "2026-12-25 02:41:30",
 		"--birthday --at 07/15 0:00":                  "2026-07-15 00:00:00",
 		"--birthday --at 07/15":                       "2026-07-15 00:00:00",
+		"--birthday --at 7/15":                        "2026-07-15 00:00:00",
+		"--birthday --at 7/15 10:00":                  "2026-07-15 10:00:00",
+		"--birthday --at 7/15 2:41:30 --show-target":  "2026-07-15 02:41:30",
+		"--at 2/29 12:45 --birthday -s":               "2028-02-29 12:45:00",
 		"--birthday --at 07/15 10:00":                 "2026-07-15 10:00:00",
 		"--birthday --at 07/15 10:00:30":              "2026-07-15 10:00:30",
 		"--birthday --at 07/15 10:01 --show-target":   "2026-07-15 10:01:00",
@@ -237,6 +241,7 @@ func TestBirthdaySchedule(t *testing.T) {
 	}
 	for _, args := range []string{
 		"--birthday", "--birthday 07-15", "--birthday --in 0", "--birthday --at 07-15",
+		"--birthday --at 0/15", "--birthday --at 007/15", "--birthday --at 2/30",
 		"--birthday --at 02/30", "--birthday --at 7/5", "--birthday --at 07/15 24:00",
 		"--birthday --at 07/15 2:4", "--birthday --at 07/15 2:41:5",
 		"--birthday --at 07/15 2:60", "--birthday --at 07/15 002:41",

@@ -53,7 +53,7 @@ func (e event) next(now time.Time, hour, minute, second int) time.Time {
 	}
 }
 
-const birthdayUsage = "--birthday requires --at MM/DD [H:MM[:SS]]. Try countshow --birthday --at 07/15 9:30"
+const birthdayUsage = "--birthday requires --at M/DD [H:MM[:SS]]. Try countshow --birthday --at 07/15 9:30"
 
 // Join an unquoted birthday time before flag parsing so options can follow it.
 func joinDateTime(args []string) []string {
@@ -72,7 +72,10 @@ func joinDateTime(args []string) []string {
 }
 
 func birthdayTarget(value string, now time.Time) (time.Time, error) {
-	// Normalize a single-digit hour before the strict local-time round trip.
+	// Normalize single-digit months and hours before the strict local-time round trip.
+	if len(value) >= 2 && value[1] == '/' {
+		value = "0" + value
+	}
 	if date, clock, ok := strings.Cut(value, " "); ok && len(clock) >= 2 && clock[1] == ':' {
 		value = date + " 0" + clock
 	}
